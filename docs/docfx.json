@@ -1,0 +1,60 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "files": [
+            "Hydronium.Core/Hydronium.Core.csproj",
+            "Hydronium.Emitters/Hydronium.Emitters.csproj",
+            "Hydronium.CLI/Hydronium.CLI.csproj",
+            "Hydronium.Fuzzer/Hydronium.Fuzzer.csproj"
+          ],
+          "src": ".."
+        }
+      ],
+      "dest": "api",
+      "properties": {
+        "TargetFramework": "net10.0"
+      }
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "api/**.yml",
+          "api/toc.yml"
+        ]
+      },
+      {
+        "files": [
+          "index.md",
+          "toc.yml",
+          "articles/**"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "images/**"
+        ],
+        "src": ".."
+      }
+    ],
+    "output": "_site",
+    "template": [
+      "default",
+      "modern",
+      "docfx-template"
+    ],
+    "globalMetadata": {
+      "_appName": "",
+      "_appTitle": "Hydronium (H₃O)",
+      "_appLogoPath": "images/logo.svg",
+      "_appFaviconPath": "images/logo-icon.svg",
+      "_appFooter": "Copyright © 2026 <a href=\"https://github.com/1suite\">1suite</a> · Documentation licensed under the <a href=\"https://opensource.org/licenses/MIT\">MIT License</a>",
+      "_enableSearch": true
+    }
+  }
+}

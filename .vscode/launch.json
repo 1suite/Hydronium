@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Hydronium CLI",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/Hydronium.CLI/bin/Debug/net10.0/Hydronium.CLI.dll",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "dotrush: Build",
+            "args": [
+                "${workspaceFolder}/TestDir/input.luau"
+            ],
+        }
+    ]
+}

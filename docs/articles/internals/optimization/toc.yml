@@ -1,0 +1,32 @@
+- name: Pipeline and pass contract
+  href: index.md
+- name: Constant folding
+  href: constant-folding.md
+- name: Builtin optimization
+  href: builtin-optimization.md
+- name: Loop unrolling
+  href: loop-unrolling.md
+- name: Copy propagation
+  href: copy-propagation.md
+- name: Local function inlining
+  href: local-function-inlining.md
+- name: Dead store elimination
+  href: dead-store-elimination.md
+- name: Dead code elimination
+  href: dead-code-elimination.md
+- name: Orphaned closure cleanup
+  href: orphaned-closure-cleanup.md
+- name: Cell dead store elimination
+  href: cell-dead-store-elimination.md
+- name: Block folding
+  href: block-folding.md
+- name: Constant substitution
+  href: constant-substitution.md
+- name: Unreachable block elimination
+  href: unreachable-block-elimination.md
+- name: Cell promotion
+  href: cell-promotion.md
+- name: Phi elimination
+  href: phi-elimination.md
+- name: Common subexpression elimination
+  href: common-subexpression-elimination.md

@@ -1,0 +1,16 @@
+- name: Pipeline overview
+  href: overview.md
+- name: Parsing
+  href: parsing.md
+- name: Lowering to SSA IR
+  href: lowering.md
+- name: The IR model
+  href: ir-model.md
+- name: Analyses
+  href: analyses.md
+- name: The execution cost model
+  href: execution-cost-model.md
+- name: The optimization pipeline
+  href: optimization/
+- name: SSA destruction and emission
+  href: emission.md

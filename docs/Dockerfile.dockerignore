@@ -1,0 +1,9 @@
+# Applies to `docker build -f docs/Dockerfile .` (context: repository root, since the
+# API reference is generated from the C# projects). BuildKit picks this file up because
+# it sits next to the Dockerfile and is named `<Dockerfile>.dockerignore`.
+.git
+**/bin/
+**/obj/
+docs/_site/
+docs/api/
+TestDir/

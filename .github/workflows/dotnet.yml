@@ -1,0 +1,86 @@
+name: .NET
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'release' && '0' || '1' }}
+
+      - name: Determine package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=0.0.0
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            number='(0|[1-9][0-9]*)'
+            identifier="($number|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
+            if ! [[ "$TAG" =~ ^v${number}\.${number}\.${number}(-${identifier}(\.${identifier})*)?$ ]]; then
+              echo '::error::Expected a release tag like v1.2.3 or v1.2.3-rc.1'
+              exit 1
+            fi
+            git merge-base --is-ancestor HEAD origin/main || {
+              echo '::error::Release commit must be on main'
+              exit 1
+            }
+            version=${TAG#v}
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet restore Hydronium.slnx
+      - run: dotnet format Hydronium.slnx --no-restore --verify-no-changes --severity error
+      - run: dotnet build Hydronium.slnx -c Release --no-restore -p:Version="$VERSION"
+      - run: dotnet test Hydronium.Tests -c Release --no-build
+
+      - name: Pack both libraries
+        run: |
+          # Keep the nightly Loretta dependency warning visible for stable packages.
+          for project in Hydronium.Core Hydronium.Emitters; do
+            dotnet pack "$project" -c Release --no-build -o packages \
+              -p:Version="$VERSION" -p:WarningsNotAsErrors=NU5104
+            test -s "packages/$project.$VERSION.nupkg"
+          done
+
+      - name: Verify the emitter package brings in the matching Core package
+        run: |
+          consumer="$RUNNER_TEMP/consumer"
+          dotnet new console -o "$consumer" --no-restore
+          dotnet add "$consumer" package Hydronium.Emitters --version "$VERSION" --no-restore
+          # The solution restore already cached Loretta and its dependencies.
+          dotnet restore "$consumer" --source "$PWD/packages"
+          grep -Fq "\"Hydronium.Core/$VERSION\"" "$consumer/obj/project.assets.json"
+          cat > "$consumer/Program.cs" <<'CS'
+          using Hydronium.Core;
+          using Hydronium.Emitters.Luau;
+          using Loretta.CodeAnalysis.Lua;
+
+          var tree = LuaSyntaxTree.ParseText("return 1", LuauFrontend.ParseOptions);
+          var ir = LuauFrontend.Lower(tree.GetCompilationUnitRoot());
+          var output = new LuauEmitter { Minify = true }.Emit(ir.RootClosure);
+          return output.Trim() == "return 1" ? 0 : 1;
+          CS
+          dotnet run --project "$consumer" --no-restore
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'release'
+        with:
+          name: packages
+          path: packages/*.nupkg
+          if-no-files-found: error

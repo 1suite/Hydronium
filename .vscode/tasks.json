@@ -1,0 +1,16 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "dotrush: Build",
+            "type": "process",
+            "command": "dotnet",
+            "args": [
+                "build",
+                "${workspaceFolder}/Hydronium.CLI/Hydronium.CLI.csproj",
+                "-p:Configuration=Debug"
+            ],
+            "problemMatcher": "$msCompile"
+        }
+    ]
+}

@@ -1,0 +1,6 @@
+/* The logo SVG has a large intrinsic size (1570x400), so constrain it to the top bar. */
+.navbar-brand #logo {
+  height: 2rem;
+  width: auto;
+  max-width: 40vw;
+}

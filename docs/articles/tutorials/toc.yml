@@ -1,0 +1,8 @@
+- name: Tutorials
+  href: index.md
+- name: Compile and optimize a snippet
+  href: compile-snippet.md
+- name: Edit instructions manually
+  href: edit-instructions.md
+- name: Write a custom optimization pass
+  href: custom-pass.md

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Hydronium.CLI/Hydronium.CLI.csproj" />
+  <Project Path="Hydronium.Core/Hydronium.Core.csproj" />
+  <Project Path="Hydronium.Emitters/Hydronium.Emitters.csproj" />
+  <Project Path="Hydronium.Fuzzer/Hydronium.Fuzzer.csproj" />
+  <Project Path="Hydronium.Tests/Hydronium.Tests.csproj" />
+</Solution>

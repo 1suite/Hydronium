@@ -20,6 +20,7 @@ public class Optimization_BuiltInOptimization : TestBase
         var call = Assert.Single(instructions.OfType<CallInstruction>(), call =>
             call.Callee.GetRootWriteLocation() is GetGlobalInstruction { Global: "tostring" });
         var reassignment = Assert.Single(instructions.OfType<SetGlobalInstruction>());
+
         Assert.True(instructions.IndexOf(call.Callee.GetRootWriteLocation()) < instructions.IndexOf(reassignment));
         Assert.True(instructions.IndexOf(reassignment) < instructions.IndexOf(call));
     }
@@ -222,7 +223,9 @@ public class Optimization_BuiltInOptimization : TestBase
     [InlineData("bit32.band()", 4294967295d)]
     [InlineData("bit32.bor()", 0d)]
     [InlineData("bit32.bxor()", 0d)]
-    public void Optimization_BuiltInOptimization_ShouldFoldBit32WithoutOperands(string expression, double expected)
+    public void Optimization_BuiltInOptimization_ShouldFoldBit32WithoutOperands(
+        string expression,
+        double expected)
     {
         AssertFoldsToNumber(expression, expected);
     }
@@ -238,7 +241,9 @@ public class Optimization_BuiltInOptimization : TestBase
     [InlineData("bit32.lshift(1, -2^31)", 0d)]
     [InlineData("bit32.arshift(-16, 2^31)", 0d)]
     [InlineData("bit32.lrotate(1, 2^31)", 1d)]
-    public void Optimization_BuiltInOptimization_ShouldFoldBit32OutOfRangeOperands(string expression, double expected)
+    public void Optimization_BuiltInOptimization_ShouldFoldBit32OutOfRangeOperands(
+        string expression,
+        double expected)
     {
         AssertFoldsToNumber(expression, expected);
     }
@@ -269,7 +274,9 @@ public class Optimization_BuiltInOptimization : TestBase
     [InlineData("buffer.writevectorf32x2(b, 0, v)", BuiltIn.BufferWriteVectorF32X2)]
     [InlineData("buffer.writevectorf32x3(b, 0, v)", BuiltIn.BufferWriteVectorF32X3)]
     [InlineData("buffer.writevectorf32x4(b, 0, v)", BuiltIn.BufferWriteVectorF32X4)]
-    public void Optimization_BuiltInOptimization_ShouldRecognizeTableAndBufferVectorBuiltIns(string expression, BuiltIn expected)
+    public void Optimization_BuiltInOptimization_ShouldRecognizeTableAndBufferVectorBuiltIns(
+        string expression,
+        BuiltIn expected)
     {
         var entry = ParseLowerAndOptimize($@"
             local x = {expression}
@@ -289,7 +296,9 @@ public class Optimization_BuiltInOptimization : TestBase
     [InlineData("buffer.writei8(b, 0, 1)", BuiltIn.BufferWriteInt8)]
     [InlineData("buffer.writei16(b, 0, 1)", BuiltIn.BufferWriteInt16)]
     [InlineData("buffer.writei32(b, 0, 1)", BuiltIn.BufferWriteInt32)]
-    public void Optimization_BuiltInOptimization_ShouldRecognizeSignedBufferWrites(string expression, BuiltIn expected)
+    public void Optimization_BuiltInOptimization_ShouldRecognizeSignedBufferWrites(
+        string expression,
+        BuiltIn expected)
     {
         var entry = ParseLowerAndOptimize($@"
             local x = {expression}
@@ -354,11 +363,13 @@ public class Optimization_BuiltInOptimization : TestBase
         CultureInfo.CurrentCulture = CommaDecimalCulture();
 
         string? folded;
+
         try
         {
             var (root, allInstructions) = Fold("tostring(2.5)");
 
             folded = Assert.IsType<LoadStringInstruction>(root).Value;
+
             Assert.DoesNotContain(allInstructions, i => i is CallInstruction || i is FastCallInstruction);
         }
         finally
@@ -379,11 +390,13 @@ public class Optimization_BuiltInOptimization : TestBase
         CultureInfo.CurrentCulture = CommaDecimalCulture();
 
         double? folded;
+
         try
         {
             var (root, allInstructions) = Fold("tonumber(\"2.5\")");
 
             folded = Assert.IsType<LoadNumberInstruction>(root).Value;
+
             Assert.DoesNotContain(allInstructions, i => i is CallInstruction || i is FastCallInstruction);
         }
         finally

@@ -50,6 +50,7 @@ public class PhiEliminationPass : IMutationPass
     private static bool RemoveDeadPhis(Closure closure)
     {
         var phis = closure.Blocks.SelectMany(block => block.Instructions.OfType<PhiInstruction>()).ToList();
+
         if (phis.Count == 0)
         {
             return false;
@@ -120,6 +121,7 @@ public class PhiEliminationPass : IMutationPass
             }
 
             allSelfReferences = false;
+
             var canonical = candidate.Value.GetCanonicalVariable();
 
             if (canonical == phiInstruction.Destination)
@@ -166,7 +168,10 @@ public class PhiEliminationPass : IMutationPass
         return true;
     }
 
-    private static bool IsSelfReference(Variable candidate, Variable phiDestination, HashSet<Variable>? visited = null)
+    private static bool IsSelfReference(
+        Variable candidate,
+        Variable phiDestination,
+        HashSet<Variable>? visited = null)
     {
         if (candidate == phiDestination)
         {
@@ -174,6 +179,7 @@ public class PhiEliminationPass : IMutationPass
         }
 
         visited ??= [];
+
         if (!visited.Add(candidate))
         {
             return true;
@@ -202,6 +208,7 @@ public class PhiEliminationPass : IMutationPass
                         return false;
                     }
                 }
+
                 return true;
             }
 
@@ -218,6 +225,7 @@ public class PhiEliminationPass : IMutationPass
         var instructions = block.Instructions; // re-read so tombstones are compacted
 
         int firstNonPhi = instructions.FindIndex(i => i is not PhiInstruction);
+
         if (firstNonPhi < 0 || !instructions.Skip(firstNonPhi).Any(i => i is PhiInstruction))
         {
             return; // already grouped

@@ -21,6 +21,7 @@ public sealed class Variable(string name) : IReadLocations<Variable>, IWriteLoca
     /// The variable's source-level name.
     /// </summary>
     public string Name = name;
+
     /// <summary>
     /// Whether a write location has been assigned to this variable yet.
     /// </summary>
@@ -36,6 +37,7 @@ public sealed class Variable(string name) : IReadLocations<Variable>, IWriteLoca
         {
             _readLocations.Add(instruction);
         }
+
         return this;
     }
 
@@ -103,6 +105,7 @@ public sealed class Variable(string name) : IReadLocations<Variable>, IWriteLoca
             if (writeLocation is PhiInstruction phi)
             {
                 Variable? inner = null;
+
                 foreach (var candidate in phi.Candidates)
                 {
                     var canonicalVariable = candidate.Value.GetCanonicalVariable(visiting, settled);
@@ -144,6 +147,7 @@ public sealed class Variable(string name) : IReadLocations<Variable>, IWriteLoca
     public Instruction GetRootWriteLocation()
     {
         var write = GetWriteLocation();
+
         return write is SetLocalInstruction setLocal ? setLocal.Source.GetRootWriteLocation() : write;
     }
 
@@ -158,6 +162,7 @@ public sealed class Variable(string name) : IReadLocations<Variable>, IWriteLoca
         {
             throw new InvalidOperationException("Write location wasn't set for Variable. Use 'Finalize' instead.");
         }
+
         // if (_writeLocation is null)
         // {
         //     throw new InvalidOperationException("Cannot replace a write location that hasn't been set yet.");
@@ -194,6 +199,7 @@ public sealed class Variable(string name) : IReadLocations<Variable>, IWriteLoca
         if (_writeLocation is IConstantInstruction loadConstant)
         {
             var value = loadConstant.Value;
+
             return value is not null && value is not false;
         }
 
@@ -304,7 +310,8 @@ public class VariableEmitter(Closure closure, VariableEmitter? parent = null)
             return result;
         }
 
-        throw new UnreachableException("Loretta reported that the identifier was a local variable, but it doesn't appear to be one.");
+        throw new UnreachableException(
+            "Loretta reported that the identifier was a local variable, but it doesn't appear to be one.");
     }
 
 
@@ -317,6 +324,7 @@ public class VariableEmitter(Closure closure, VariableEmitter? parent = null)
     public VariableEmitter Snapshot()
     {
         var chain = new Stack<VariableEmitter>();
+
         for (var s = this; s is not null; s = s.Parent)
         {
             chain.Push(s);

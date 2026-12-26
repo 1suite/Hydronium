@@ -13,6 +13,7 @@ public sealed class ReturnInstruction(List<Variable> arguments, bool usesVariadi
     /// The returned values.
     /// </summary>
     public List<Variable> Arguments { get; } = arguments;
+
     /// <summary>
     /// Whether the last argument spreads the variadic values.
     /// </summary>
@@ -22,7 +23,10 @@ public sealed class ReturnInstruction(List<Variable> arguments, bool usesVariadi
     public override int Cost => 5;
 
     /// <inheritdoc/>
-    protected override ReturnInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override ReturnInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new ReturnInstruction(MapVariables(variables, Arguments), UsesVariadic, parent);
     }

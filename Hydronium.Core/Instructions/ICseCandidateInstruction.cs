@@ -24,15 +24,22 @@ public readonly struct CseKey(params object[] parts) : IEquatable<CseKey>
     /// </summary>
     /// <param name="other">The key to compare against.</param>
     /// <returns>Whether the two keys are equal.</returns>
-    public bool Equals(CseKey other) => _parts.Length == other._parts.Length && _parts.SequenceEqual(other._parts);
+    public bool Equals(CseKey other)
+    {
+        return _parts.Length == other._parts.Length && _parts.SequenceEqual(other._parts);
+    }
 
     /// <inheritdoc/>
-    public override bool Equals(object? obj) => obj is CseKey other && Equals(other);
+    public override bool Equals(object? obj)
+    {
+        return obj is CseKey other && Equals(other);
+    }
 
     /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();
+
         foreach (var part in _parts)
         {
             hash.Add(part);

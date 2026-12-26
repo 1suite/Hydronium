@@ -16,14 +16,17 @@ public sealed class BinaryInstruction(
     /// The left operand.
     /// </summary>
     public Variable Left = left;
+
     /// <summary>
     /// The right operand.
     /// </summary>
     public Variable Right = right;
+
     /// <summary>
     /// The operator applied.
     /// </summary>
     public Operator Operator = @operator;
+
     /// <summary>
     /// The variable receiving the result.
     /// </summary>
@@ -33,9 +36,17 @@ public sealed class BinaryInstruction(
     public override int Cost => 2;
 
     /// <inheritdoc/>
-    protected override BinaryInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override BinaryInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
-        return new BinaryInstruction(MapVariable(variables, Left), MapVariable(variables, Right), Operator, MapVariable(variables, Destination), parent);
+        return new BinaryInstruction(
+            MapVariable(variables, Left),
+            MapVariable(variables, Right),
+            Operator,
+            MapVariable(variables, Destination),
+            parent);
     }
 
     /// <inheritdoc/>
@@ -67,5 +78,8 @@ public sealed class BinaryInstruction(
     /// The CSE key identifying this computation.
     /// </summary>
     /// <returns>The CSE key identifying this instruction/constant.</returns>
-    public CseKey GetCseKey() => new(typeof(BinaryInstruction), Operator, Left, Right);
+    public CseKey GetCseKey()
+    {
+        return new(typeof(BinaryInstruction), Operator, Left, Right);
+    }
 }

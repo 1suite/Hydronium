@@ -123,6 +123,7 @@ public class Analysis_AnalysisContextTests : TestBase
         var ir = ParseAndLowerIr("return 1");
         var pass = new RecordingPass();
         var pipeline = new OptimizationPipeline { VerifySsa = false };
+
         pipeline.Passes.Add(pass);
 
         pipeline.Run(ir);
@@ -138,6 +139,7 @@ public class Analysis_AnalysisContextTests : TestBase
     {
         var ir = ParseAndLowerIr("return 1");
         var pipeline = new OptimizationPipeline { VerifySsa = false };
+
         pipeline.Passes.Add(new RecordingPass { Changes = 1 });
 
         pipeline.Run(ir);
@@ -150,6 +152,7 @@ public class Analysis_AnalysisContextTests : TestBase
     {
         var ir = ParseAndLowerIr("return 1");
         var pipeline = new OptimizationPipeline { VerifySsa = false };
+
         pipeline.Passes.Add(new RecordingPass());
 
         pipeline.Run(ir);
@@ -163,6 +166,7 @@ public class Analysis_AnalysisContextTests : TestBase
         var ir = ParseAndLowerIr("return 1");
         var pass = new RecordingPass();
         var pipeline = new OptimizationPipeline { VerifySsa = false };
+
         pipeline.Passes.Add(pass);
 
         pipeline.RunOnClosure(ir.RootClosure);

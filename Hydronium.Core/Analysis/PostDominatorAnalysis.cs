@@ -23,19 +23,10 @@ public class PostDominatorAnalysis
         // block set, or analysing a closure would mutate the IR being analysed.
         _virtualExit = new BasicBlock(closure, null, register: false);
 
-        var exitBlocks = FindExitBlocks(closure);
-        foreach (var exit in exitBlocks)
-        {
-            _virtualExit.AddPredecessor(exit);
-        }
-
+        // AddPredecessor also edits the real successor sets, invalidating active readers.
+        // Keep both halves of each synthetic edge entirely inside this analysis.
+        _virtualExit.Predecessors.UnionWith(FindExitBlocks(closure));
         _postDominators = ComputePostDominators(closure);
-
-        // Clean up
-        foreach (var exit in exitBlocks)
-        {
-            exit.RemoveSuccessor(_virtualExit);
-        }
     }
 
     /// <summary>
@@ -56,12 +47,15 @@ public class PostDominatorAnalysis
     /// <returns>The immediate post-dominator of <paramref name="block"/>, if any.</returns>
     public BasicBlock? GetImmediatePostDominator(BasicBlock block)
     {
-        return !_immediatePostDominators.TryGetValue(block, out var idom) || idom == block ? null : idom == _virtualExit ? null : idom;
+        return !_immediatePostDominators.TryGetValue(block, out var idom) || idom == block
+            ? null
+            : idom == _virtualExit ? null : idom;
     }
 
     private static List<BasicBlock> FindExitBlocks(Closure closure)
     {
         var exits = new List<BasicBlock>();
+
         foreach (var block in closure.Blocks)
         {
             if (block.Terminator is ReturnInstruction || block.Successors.Count == 0)
@@ -88,6 +82,7 @@ public class PostDominatorAnalysis
             if (predecessors.MoveNext())
             {
                 var next = predecessors.Current;
+
                 if (visited.Add(next))
                 {
                     stack.Push((next, next.Predecessors.GetEnumerator()));
@@ -104,6 +99,7 @@ public class PostDominatorAnalysis
         reversePostOrder.Reverse();
 
         var postIndex = new Dictionary<BasicBlock, int>();
+
         for (int i = 0; i < postOrder.Count; i++)
         {
             postIndex[postOrder[i]] = i;
@@ -115,6 +111,7 @@ public class PostDominatorAnalysis
         do
         {
             changed = false;
+
             foreach (var block in reversePostOrder)
             {
                 if (block == _virtualExit)
@@ -122,7 +119,8 @@ public class PostDominatorAnalysis
                     continue;
                 }
 
-                BasicBlock? candidate = null;
+                BasicBlock? candidate = _virtualExit.Predecessors.Contains(block) ? _virtualExit : null;
+
                 foreach (var successor in block.Successors)
                 {
                     if (!immediatePostDominator.ContainsKey(successor))
@@ -130,7 +128,9 @@ public class PostDominatorAnalysis
                         continue;
                     }
 
-                    candidate = candidate == null ? successor : Intersect(successor, candidate, immediatePostDominator, postIndex);
+                    candidate = candidate == null
+                        ? successor
+                        : Intersect(successor, candidate, immediatePostDominator, postIndex);
                 }
 
                 if (candidate == null)
@@ -147,6 +147,7 @@ public class PostDominatorAnalysis
         } while (changed);
 
         _immediatePostDominators.Clear();
+
         foreach (var kv in immediatePostDominator)
         {
             _immediatePostDominators[kv.Key] = kv.Value;
@@ -158,12 +159,15 @@ public class PostDominatorAnalysis
         // Walking the chain also keeps the answer total: a block with no
         // immediate post-dominator (an endless loop) post-dominates only itself.
         var dominator = new Dictionary<BasicBlock, HashSet<BasicBlock>>();
+
         foreach (var block in closure.Blocks)
         {
             var chain = new HashSet<BasicBlock> { block };
             var current = block;
 
-            while (immediatePostDominator.TryGetValue(current, out var immediate) && immediate != current && chain.Add(immediate))
+            while (immediatePostDominator.TryGetValue(current, out var immediate)
+                && immediate != current
+                && chain.Add(immediate))
             {
                 current = immediate;
             }
@@ -177,7 +181,11 @@ public class PostDominatorAnalysis
         return dominator;
     }
 
-    private static BasicBlock Intersect(BasicBlock a, BasicBlock b, Dictionary<BasicBlock, BasicBlock> idom, Dictionary<BasicBlock, int> postIndex)
+    private static BasicBlock Intersect(
+        BasicBlock a,
+        BasicBlock b,
+        Dictionary<BasicBlock, BasicBlock> idom,
+        Dictionary<BasicBlock, int> postIndex)
     {
         while (a != b)
         {
@@ -191,6 +199,7 @@ public class PostDominatorAnalysis
                 b = idom[b];
             }
         }
+
         return a;
     }
 }

@@ -65,12 +65,14 @@ public class DeadStoreEliminationPass(bool shouldAggressivelyOptimize = false) :
                 if (instruction is IMultiAssignationInstruction multiAssignationInstruction)
                 {
                     var destinations = multiAssignationInstruction.Destinations;
+
                     // Destinations are positional: destinations[i] receives return value i.
                     // Only a trailing run of dead destinations can be dropped, since removing
                     // one before a live destination would shift it onto an earlier return value.
                     for (int j = destinations.Count - 1; j >= 0; j--)
                     {
                         var destination = destinations[j];
+
                         if (destination.GetReadLocations().Count != 0)
                         {
                             break;
@@ -88,6 +90,8 @@ public class DeadStoreEliminationPass(bool shouldAggressivelyOptimize = false) :
 
     // A global read reads the environment table, so it answers to a metatable the same way
     // an indexed read does.
-    private static bool ReadsATable(Instruction instruction) =>
-        instruction is GetTableInstruction or GetGlobalInstruction;
+    private static bool ReadsATable(Instruction instruction)
+    {
+        return instruction is GetTableInstruction or GetGlobalInstruction;
+    }
 }

@@ -13,6 +13,7 @@ public class LuauFrontend_CellTests : TestBase
         var loadClosureInstruction = Assert.IsType<LoadClosureInstruction>(
             outerBlock.Instructions.Single(i => i is LoadClosureInstruction)
         );
+
         return loadClosureInstruction.Value.AssociatedBlock;
     }
 
@@ -37,6 +38,7 @@ public class LuauFrontend_CellTests : TestBase
         var callInstruction = Assert.IsType<CallInstruction>(
             block.Instructions.Single(i => i is CallInstruction)
         );
+
         Assert.Single(callInstruction.Destinations);
         Assert.Equal(callInstruction.Destinations[0], setCellInstruction.Value);
 
@@ -46,6 +48,7 @@ public class LuauFrontend_CellTests : TestBase
         var loadCellInstruction = Assert.IsType<LoadCellInstruction>(
             nestedBlock.Instructions.Single(i => i is LoadCellInstruction)
         );
+
         Assert.Equal(setCellInstruction.Cell, loadCellInstruction.Cell);
     }
 
@@ -70,6 +73,7 @@ public class LuauFrontend_CellTests : TestBase
         var callInstruction = Assert.IsType<CallInstruction>(
             block.Instructions.Single(i => i is CallInstruction)
         );
+
         Assert.Equal(2, callInstruction.Destinations.Count);
         Assert.Equal(callInstruction.Destinations[1], setCellInstruction.Value);
 
@@ -77,6 +81,7 @@ public class LuauFrontend_CellTests : TestBase
         var loadCellInstruction = Assert.IsType<LoadCellInstruction>(
             nestedBlock.Instructions.Single(i => i is LoadCellInstruction)
         );
+
         Assert.Equal(setCellInstruction.Cell, loadCellInstruction.Cell);
     }
 
@@ -99,6 +104,7 @@ public class LuauFrontend_CellTests : TestBase
         var nameCallInstruction = Assert.IsType<NameCallInstruction>(
             block.Instructions.Single(i => i is NameCallInstruction)
         );
+
         Assert.Single(nameCallInstruction.Destinations);
         Assert.Equal(nameCallInstruction.Destinations[0], setCellInstruction.Value);
 
@@ -106,6 +112,7 @@ public class LuauFrontend_CellTests : TestBase
         var loadCellInstruction = Assert.IsType<LoadCellInstruction>(
             nestedBlock.Instructions.Single(i => i is LoadCellInstruction)
         );
+
         Assert.Equal(setCellInstruction.Cell, loadCellInstruction.Cell);
     }
 
@@ -132,6 +139,7 @@ public class LuauFrontend_CellTests : TestBase
         var loadVariadicInstruction = Assert.IsType<LoadVariadicInstruction>(
             outerClosureBlock.Instructions.Single(i => i is LoadVariadicInstruction)
         );
+
         Assert.Equal(2, loadVariadicInstruction.Destinations.Count);
         Assert.Equal(loadVariadicInstruction.Destinations[1], setCellInstruction.Value);
 
@@ -139,6 +147,7 @@ public class LuauFrontend_CellTests : TestBase
         var loadCellInstruction = Assert.IsType<LoadCellInstruction>(
             innerClosureBlock.Instructions.Single(i => i is LoadCellInstruction)
         );
+
         Assert.Equal(setCellInstruction.Cell, loadCellInstruction.Cell);
     }
 
@@ -165,10 +174,14 @@ public class LuauFrontend_CellTests : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
 
-        var loadClosureSetLocal = allInstructions.OfType<SetLocalInstruction>().First(s => s.Destination.Name == "get");
+        var loadClosureSetLocal = allInstructions
+            .OfType<SetLocalInstruction>()
+            .First(s => s.Destination.Name == "get");
 
         var closureBlock = loadClosureSetLocal.Source.GetWriteLocation();
-        var closureInstructions = Assert.IsType<LoadClosureInstruction>(closureBlock).Value.AssociatedBlock.GetAllInstructions().ToList();
+        var closureInstructions = Assert.IsType<LoadClosureInstruction>(closureBlock).Value.AssociatedBlock
+            .GetAllInstructions()
+            .ToList();
 
         var returnInstruction = Assert.IsType<ReturnInstruction>(closureInstructions.Single(i => i is ReturnInstruction));
 
@@ -176,6 +189,7 @@ public class LuauFrontend_CellTests : TestBase
 
         // Captured `x` is read through a cell, not a plain SSA variable.
         var loadCellInstruction = Assert.IsType<LoadCellInstruction>(arguments.GetWriteLocation());
+
         Assert.Equal("x", loadCellInstruction.Cell.Name);
     }
 
@@ -191,16 +205,21 @@ public class LuauFrontend_CellTests : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
 
-        var loadClosureSetLocal = allInstructions.OfType<SetLocalInstruction>().First(s => s.Destination.Name == "set");
+        var loadClosureSetLocal = allInstructions
+            .OfType<SetLocalInstruction>()
+            .First(s => s.Destination.Name == "set");
 
         var closureBlock = loadClosureSetLocal.Source.GetWriteLocation();
-        var closureInstructions = Assert.IsType<LoadClosureInstruction>(closureBlock).Value.AssociatedBlock.GetAllInstructions().ToList();
+        var closureInstructions = Assert.IsType<LoadClosureInstruction>(closureBlock).Value.AssociatedBlock
+            .GetAllInstructions()
+            .ToList();
 
         // The closure must write to the captured `x` through a SetCellInstruction.
         var setCellInstruction = Assert.IsType<SetCellInstruction>(
             closureInstructions.Single(i => i is SetCellInstruction sc && sc.Cell.Name == "x"));
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(setCellInstruction.Value.GetWriteLocation());
+
         Assert.Equal(99d, loadNumberInstruction.Value);
     }
 
@@ -218,25 +237,34 @@ public class LuauFrontend_CellTests : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
 
-        var closures = allInstructions.OfType<SetLocalInstruction>().Where(setLocalInstruction => setLocalInstruction.Destination.Name == "a" || setLocalInstruction.Destination.Name == "b").ToList();
+        var closures = allInstructions
+            .OfType<SetLocalInstruction>()
+            .Where(setLocalInstruction => setLocalInstruction.Destination.Name == "a" || setLocalInstruction.Destination.Name == "b")
+            .ToList();
 
         Assert.Equal(2, closures.Count);
 
-        var bClosure = closures.First(setLocalInstruction => setLocalInstruction.Destination.Name == "b");
-        var bClosureInstructions = Assert.IsType<LoadClosureInstruction>(bClosure.Source.GetWriteLocation()).Value.AssociatedBlock.GetAllInstructions().ToList();
+        var bClosure = closures.First(
+            setLocalInstruction => setLocalInstruction.Destination.Name == "b");
+        var bClosureInstructions = Assert.IsType<LoadClosureInstruction>(bClosure.Source.GetWriteLocation()).Value.AssociatedBlock
+            .GetAllInstructions()
+            .ToList();
 
         // `secret` is local to `a`, invisible to `b`.
         var returnInstruction = Assert.IsType<ReturnInstruction>(bClosureInstructions.Single(i => i is ReturnInstruction));
 
         var arguments = Assert.Single(returnInstruction.Arguments);
         var getGlobalInstruction = Assert.IsType<GetGlobalInstruction>(arguments.GetWriteLocation());
+
         Assert.Equal("secret", getGlobalInstruction.Global);
     }
 
     [Theory]
     [InlineData("return v", "v")]
     [InlineData("return k", "k")]
-    public void Lower_GenericFor_CapturedLoopVariable_ShouldBeACellOfTheBody(string body, string expectedCellName)
+    public void Lower_GenericFor_CapturedLoopVariable_ShouldBeACellOfTheBody(
+        string body,
+        string expectedCellName)
     {
         // The body is lowered while the loop is, so the cell standing for a captured control
         // variable has to exist before the body builds its closures. A cell created afterwards

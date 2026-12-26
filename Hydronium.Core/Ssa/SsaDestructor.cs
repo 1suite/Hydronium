@@ -29,6 +29,7 @@ public static class SsaDestructor
     {
         var destroyedByBlock = new Dictionary<BasicBlock, List<Variable>>();
         var phiBlocks = CollectPhiBlocks(closure);
+
         if (phiBlocks.Count == 0)
         {
             return destroyedByBlock;
@@ -90,17 +91,20 @@ public static class SsaDestructor
         splitBlock.AddSuccessor(successor);
     }
 
-    private static void SequentializeParallelCopies(List<(Variable Dst, Variable Src)> copies,
+    private static void SequentializeParallelCopies(
+        List<(Variable Dst, Variable Src)> copies,
         InstructionEmitter emitter,
         Func<Variable> createTemp)
     {
         var srcOf = new Dictionary<Variable, Variable>();
+
         foreach (var (dst, src) in copies)
         {
             srcOf[dst] = src;
         }
 
         var useCount = new Dictionary<Variable, int>();
+
         foreach (var src in srcOf.Values)
         {
             useCount[src] = useCount.GetValueOrDefault(src) + 1;
@@ -108,7 +112,11 @@ public static class SsaDestructor
 
         var pending = new HashSet<Variable>(srcOf.Keys);
         var holder = new Dictionary<Variable, Variable>();
-        Variable Holder(Variable v) => holder.TryGetValue(v, out var h) ? h : v;
+
+        Variable Holder(Variable v)
+        {
+            return holder.TryGetValue(v, out var h) ? h : v;
+        }
 
         var ready = new Queue<Variable>(srcOf.Keys.Where(d => useCount.GetValueOrDefault(d, 0) == 0));
 
@@ -127,6 +135,7 @@ public static class SsaDestructor
                 if (useCount.TryGetValue(src, out var count))
                 {
                     useCount[src] = --count;
+
                     if (count == 0 && pending.Contains(src))
                     {
                         ready.Enqueue(src);
@@ -155,6 +164,7 @@ public static class SsaDestructor
         foreach (var block in closure.Blocks)
         {
             var phis = block.Instructions.OfType<PhiInstruction>().ToList();
+
             if (phis.Count > 0)
             {
                 result.Add((block, phis));

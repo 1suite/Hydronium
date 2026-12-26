@@ -8,7 +8,10 @@ namespace Hydronium.Core.Analysis;
 /// <param name="Callee">Target closure, when resolved.</param>
 /// <param name="Reason">Why the target could not be resolved or inlined.</param>
 /// <param name="IsCrossClosure">Whether the target is read from another closure's scope.</param>
-public readonly record struct ResolvedCallee(Closure? Callee, UnresolvedCalleeReason Reason, bool IsCrossClosure)
+public readonly record struct ResolvedCallee(
+    Closure? Callee,
+    UnresolvedCalleeReason Reason,
+    bool IsCrossClosure)
 {
     // A named target can still carry a `Reason`; resolved means a closure was named.
     /// <summary>
@@ -21,5 +24,8 @@ public readonly record struct ResolvedCallee(Closure? Callee, UnresolvedCalleeRe
     /// </summary>
     /// <param name="reason">Why the target could not be resolved.</param>
     /// <returns>The unresolved result.</returns>
-    public static ResolvedCallee Unresolved(UnresolvedCalleeReason reason) => new(null, reason, false);
+    public static ResolvedCallee Unresolved(UnresolvedCalleeReason reason)
+    {
+        return new(null, reason, false);
+    }
 }

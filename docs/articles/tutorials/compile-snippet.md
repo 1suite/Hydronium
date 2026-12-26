@@ -15,30 +15,41 @@ dotnet add package Hydronium.Emitters
 
 ## 2. Parse
 
+Put the following steps in `Program.cs`. The imports here cover the default pipeline through emission.
+
 ```csharp
+using System;
+using System.IO;
+using System.Linq;
+
 using Hydronium.Core;
+using Hydronium.Core.Optimization;
+using Hydronium.Emitters.IR;
+using Hydronium.Emitters.Luau;
 
 using Loretta.CodeAnalysis;
 using Loretta.CodeAnalysis.Lua;
 
-// The options the emitter's output is written for, integer suffixes included.
 const string source = "return 1 + 2";
-LuaParseOptions parseOptions = LuauFrontend.ParseOptions;
-SyntaxTree syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
+
+// Use the emitter's syntax options, including integer suffixes.
+var parseOptions = LuauFrontend.ParseOptions;
+var syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
 
 var errors = syntaxTree.GetDiagnostics()
-    .Where(d => d.Severity == DiagnosticSeverity.Error)
+    .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
     .ToList();
+
 if (errors.Count > 0)
+{
     throw new InvalidDataException(string.Join("\n", errors));
+}
 ```
 
 ## 3. Lower to SSA IR
 
 ```csharp
-using Hydronium.Core;
-
-LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
 ```
 
 Inspect it before optimizing if you want: `new PseudoEmitter().Emit(ir.RootClosure)` prints the whole IR as pseudo-Lua and does not modify it.
@@ -46,32 +57,30 @@ Inspect it before optimizing if you want: `new PseudoEmitter().Emit(ir.RootClosu
 ## 4. Optimize
 
 ```csharp
-using Hydronium.Core.Optimization;
-
 var pipeline = OptimizationPipeline.CreateDefault();
 pipeline.Run(ir);
 ```
 
-`CreateDefault()` gives you the standard 15 passes in their usual order, run to a fixpoint. To run your own selection instead, create the pipeline yourself and add passes (see [Write a custom optimization pass](custom-pass.md)):
+`CreateDefault()` gives you the standard 15 passes in their usual order, run to a fixpoint. To run your own selection instead, create the pipeline yourself and add passes (see [Write a custom optimization pass](custom-pass.md)). Add `using Hydronium.Core.Optimization.Passes;` to the imports and replace the step above with:
 
 ```csharp
-using Hydronium.Core.Optimization;
-using Hydronium.Core.Optimization.Passes;
-
 var pipeline = new OptimizationPipeline();
+
 pipeline.Passes.Add(new ConstantFoldingPass());
 pipeline.Passes.Add(new DeadCodeEliminationPass());
+
 pipeline.Run(ir);
 ```
 
 ## 5. Emit
 
 ```csharp
-using Hydronium.Emitters.IR;
-using Hydronium.Emitters.Luau;
+// Optional: keep the returned string to inspect the IR before emission.
+_ = new PseudoEmitter().Emit(ir.RootClosure);
 
-string before = new PseudoEmitter().Emit(ir.RootClosure); // optional, read-only
-string luau = new LuauEmitter().Emit(ir.RootClosure);     // destructive: once, last
+// Luau emission destroys SSA, so run it once, last.
+string luau = new LuauEmitter().Emit(ir.RootClosure);
+Console.WriteLine(luau);
 ```
 
 Order matters: `PseudoEmitter` never touches the IR, but `LuauEmitter.Emit` destructs SSA as a side effect, so call it exactly once and after any preview.
@@ -79,29 +88,39 @@ Order matters: `PseudoEmitter` never touches the IR, but `LuauEmitter.Emit` dest
 ## Full listing
 
 ```csharp
+using System;
+using System.IO;
+
 using Hydronium.Core;
 using Hydronium.Core.Optimization;
 using Hydronium.Emitters.IR;
 using Hydronium.Emitters.Luau;
+
 using Loretta.CodeAnalysis;
 using Loretta.CodeAnalysis.Lua;
 
 const string source = "return 1 + 2";
-LuaParseOptions parseOptions = LuauFrontend.ParseOptions;
-SyntaxTree syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
+
+var parseOptions = LuauFrontend.ParseOptions;
+var syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
 
 foreach (var diagnostic in syntaxTree.GetDiagnostics())
 {
     if (diagnostic.Severity == DiagnosticSeverity.Error)
+    {
         throw new InvalidDataException(diagnostic.ToString());
+    }
 }
 
-LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
 
 var pipeline = OptimizationPipeline.CreateDefault();
 pipeline.Run(ir);
 
-string dump = new PseudoEmitter().Emit(ir.RootClosure);
+// Optional: keep the returned string to inspect the IR before emission.
+_ = new PseudoEmitter().Emit(ir.RootClosure);
+
+// Luau emission destroys SSA, so run it once, last.
 string luau = new LuauEmitter().Emit(ir.RootClosure);
 Console.WriteLine(luau);
 ```

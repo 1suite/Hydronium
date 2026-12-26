@@ -19,6 +19,7 @@ public class Optimization_CopyPropagation : TestBase
         var argument = Assert.Single(returnInstruction.Arguments);
 
         var loadNumberInstructionberInstruction = Assert.IsType<LoadNumberInstruction>(argument.GetRootWriteLocation());
+
         Assert.Equal(1d, loadNumberInstructionberInstruction.Value);
     }
 }

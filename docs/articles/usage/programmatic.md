@@ -3,35 +3,46 @@
 Install [the Hydronium NuGet packages](../tutorials/compile-snippet.md#1-set-up-the-project) in your .NET 10 project. `Hydronium.Core` includes the Loretta parser as a transitive dependency. `Hydronium.Emitters` provides both the IR preview and Luau output.
 
 ```csharp
+using System;
+using System.IO;
+
 using Hydronium.Core;
 using Hydronium.Core.Optimization;
 using Hydronium.Emitters.IR;
 using Hydronium.Emitters.Luau;
+
 using Loretta.CodeAnalysis;
 using Loretta.CodeAnalysis.Lua;
 
 const string source = "return 1 + 2";
 
-// 1. Parse, with the options the emitter's output is written for
-LuaParseOptions parseOptions = LuauFrontend.ParseOptions;
-SyntaxTree syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
+// 1. Parse with the same options the emitter targets.
+var parseOptions = LuauFrontend.ParseOptions;
+var syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
 
 foreach (var diagnostic in syntaxTree.GetDiagnostics())
 {
     if (diagnostic.Severity == DiagnosticSeverity.Error)
+    {
         throw new InvalidDataException(diagnostic.ToString());
+    }
 }
 
-// 2. Lower to SSA IR
-LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+// 2. Lower to SSA IR.
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
 
-// 3. Optimize to a fixpoint with the default pass order
+// 3. Optimize to a fixpoint in the default pass order.
 var pipeline = OptimizationPipeline.CreateDefault();
 pipeline.Run(ir);
 
-// 4. Inspect or emit
-string dump = new PseudoEmitter().Emit(ir.RootClosure); // read-only IR preview
-var emitter = new LuauEmitter { Minify = false }; // Set to true for compact output.
+// 4. Optionally inspect the IR before destructive Luau emission.
+_ = new PseudoEmitter().Emit(ir.RootClosure);
+
+var emitter = new LuauEmitter()
+{
+    Minify = false // Set to true for compact output.
+};
+
 string luau = emitter.Emit(ir.RootClosure);
 Console.WriteLine(luau);
 ```

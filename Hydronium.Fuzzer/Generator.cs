@@ -24,6 +24,7 @@ internal sealed class Generator(Random random)
         var lines = new List<string>();
 
         int locals = random.Next(1, 4);
+
         for (int i = 0; i < locals; i++)
         {
             lines.Add($"local {Declare("l")} = {Number()}");
@@ -109,7 +110,8 @@ internal sealed class Generator(Random random)
                 break;
 
             case 12:
-                lines.Add($"{pad}local {Declare("v")} = if {Condition()} then {Value()} elseif {Condition()} then {Value()} else {Value()}");
+                lines.Add(
+                    $"{pad}local {Declare("v")} = if {Condition()} then {Value()} elseif {Condition()} then {Value()} else {Value()}");
                 break;
 
             case 13:
@@ -143,9 +145,12 @@ internal sealed class Generator(Random random)
         };
     }
 
-    private string TableAssignment() => random.Next(2) == 0
-        ? $"{Table()}.{Field()} = {Value()}"
-        : $"{Table()}[{Number()}] = {Value()}";
+    private string TableAssignment()
+    {
+        return random.Next(2) == 0
+            ? $"{Table()}.{Field()} = {Value()}"
+            : $"{Table()}[{Number()}] = {Value()}";
+    }
 
     private void LoopControl(List<string> lines, string pad, bool inLoop)
     {
@@ -178,6 +183,7 @@ internal sealed class Generator(Random random)
         Statements(lines, depth + 1, inLoop, indent + 1);
 
         int elseIfs = random.Next(0, 3);
+
         for (int i = 0; i < elseIfs; i++)
         {
             lines.Add($"{pad}elseif {Condition()} then");
@@ -198,7 +204,8 @@ internal sealed class Generator(Random random)
         string pad = new(' ', indent * 4);
         int mark = _visible.Count;
 
-        lines.Add($"{pad}for {Declare("i")} = {random.Next(1, 3)}, {random.Next(2, 5)}, {Steps[random.Next(Steps.Length)]} do");
+        lines.Add(
+            $"{pad}for {Declare("i")} = {random.Next(1, 3)}, {random.Next(2, 5)}, {Steps[random.Next(Steps.Length)]} do");
         Statements(lines, depth + 1, inLoop: true, indent + 1);
         lines.Add($"{pad}end");
 
@@ -253,6 +260,7 @@ internal sealed class Generator(Random random)
         string pad = new(' ', indent * 4);
 
         lines.Add($"{pad}do");
+
         // A declaration that shadows an outer name, which is where block scoping hurts.
         lines.Add($"{pad}    local {Declare("v")} = {Value()}");
         Statements(lines, depth + 1, inLoop, indent + 1);
@@ -288,50 +296,72 @@ internal sealed class Generator(Random random)
         lines.Add($"{pad}local {DeclareTable()} = {{ {Number()}, {StringExpression()}, {Field()} = {Number()} }}");
     }
 
-    private string Condition() => random.Next(6) switch
+    private string Condition()
     {
-        0 => $"{Scalar()} < {Number()}",
-        1 => $"{Scalar()} == {Number()}",
-        2 => $"{Scalar()} > {Scalar()}",
-        3 => $"{Scalar()} ~= nil",
-        4 => $"{Scalar()} > {Number()} and {Scalar()} < {Number()}",
-        _ => $"not ({Scalar()} == nil)",
-    };
+        return random.Next(6) switch
+        {
+            0 => $"{Scalar()} < {Number()}",
+            1 => $"{Scalar()} == {Number()}",
+            2 => $"{Scalar()} > {Scalar()}",
+            3 => $"{Scalar()} ~= nil",
+            4 => $"{Scalar()} > {Number()} and {Scalar()} < {Number()}",
+            _ => $"not ({Scalar()} == nil)",
+        };
+    }
 
-    private string Value() => random.Next(8) switch
+    private string Value()
     {
-        0 => Number(),
-        1 => Scalar(),
-        2 => $"{Number()} + {Number()} * {Number()}",
-        3 => $"{Scalar()} + {Scalar()}",
-        4 => $"{Scalar()} // {Number() + 1}",
-        5 => _tables.Count > 0 ? $"#{Table()}" : $"{Scalar()} * {Number()}",
-        6 => _functions.Count > 0 ? $"{_functions[random.Next(_functions.Count)]}({Number()})" : $"-{Scalar()}",
-        _ => $"{Number()} ^ {random.Next(1, 3)}",
-    };
+        return random.Next(8) switch
+        {
+            0 => Number(),
+            1 => Scalar(),
+            2 => $"{Number()} + {Number()} * {Number()}",
+            3 => $"{Scalar()} + {Scalar()}",
+            4 => $"{Scalar()} // {Number() + 1}",
+            5 => _tables.Count > 0 ? $"#{Table()}" : $"{Scalar()} * {Number()}",
+            6 => _functions.Count > 0
+                ? $"{_functions[random.Next(_functions.Count)]}({Number()})"
+                : $"-{Scalar()}",
+            _ => $"{Number()} ^ {random.Next(1, 3)}",
+        };
+    }
 
-    private string StringExpression() => random.Next(5) switch
+    private string StringExpression()
     {
-        0 => "\"text\"",
-        1 => "\"\\x41\\x42\"",
-        2 => "\"line\\nbreak\"",
-        3 => "[==[long ]] string]==]",
-        _ => $"`value {{{Number()}}} and {{{Scalar()}}}`",
-    };
+        return random.Next(5) switch
+        {
+            0 => "\"text\"",
+            1 => "\"\\x41\\x42\"",
+            2 => "\"line\\nbreak\"",
+            3 => "[==[long ]] string]==]",
+            _ => $"`value {{{Number()}}} and {{{Scalar()}}}`",
+        };
+    }
 
-    private string Number() => random.Next(0, 5).ToString();
+    private string Number()
+    {
+        return random.Next(0, 5).ToString();
+    }
 
-    private string Table() => _tables[random.Next(_tables.Count)];
+    private string Table()
+    {
+        return _tables[random.Next(_tables.Count)];
+    }
 
     // A local that arithmetic and concatenation can be applied to, which the table locals are not.
     private string Scalar()
     {
         var scalars = _visible.Where(name => !_tables.Contains(name)).ToList();
 
-        return scalars.Count == 0 ? _visible[random.Next(_visible.Count)] : scalars[random.Next(scalars.Count)];
+        return scalars.Count == 0
+            ? _visible[random.Next(_visible.Count)]
+            : scalars[random.Next(scalars.Count)];
     }
 
-    private string Field() => $"f{random.Next(0, MaxFields)}";
+    private string Field()
+    {
+        return $"f{random.Next(0, MaxFields)}";
+    }
 
     private string Declare(string prefix)
     {

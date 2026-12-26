@@ -10,12 +10,16 @@ namespace Hydronium.Core;
 /// <summary>
 /// The whole lowered program: an entry block and the root closure.
 /// </summary>
-public sealed class LuauIR(BasicBlock entryBlock, Closure rootClosure, LuaSyntaxNode? node = null) : IMappedToNode
+public sealed class LuauIR(
+    BasicBlock entryBlock,
+    Closure rootClosure,
+    LuaSyntaxNode? node = null) : IMappedToNode
 {
     /// <summary>
     /// The entry block of the program.
     /// </summary>
     public readonly BasicBlock EntryBlock = entryBlock;
+
     /// <summary>
     /// The top-level (main) closure.
     /// </summary>
@@ -46,6 +50,7 @@ public sealed class LuauIR(BasicBlock entryBlock, Closure rootClosure, LuaSyntax
         while (queue.Count > 0)
         {
             var closure = queue.Dequeue();
+
             if (!visited.Add(closure))
             {
                 continue;
@@ -64,5 +69,8 @@ public sealed class LuauIR(BasicBlock entryBlock, Closure rootClosure, LuaSyntax
     /// Every block of every closure in the program.
     /// </summary>
     /// <returns>Every block of every closure in the program.</returns>
-    public IEnumerable<BasicBlock> GetAllBlocks() => GetAllClosures().SelectMany(c => c.Blocks);
+    public IEnumerable<BasicBlock> GetAllBlocks()
+    {
+        return GetAllClosures().SelectMany(c => c.Blocks);
+    }
 }

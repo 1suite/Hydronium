@@ -9,10 +9,12 @@ public sealed class LoadClosureInstruction(Closure value, Variable destination, 
     : Instruction(block), IConstantInstruction, IAssignationInstruction
 {
     object? IConstantInstruction.Value => value;
+
     /// <summary>
     /// The closure being loaded.
     /// </summary>
     public Closure Value => value;
+
     /// <summary>
     /// The variable receiving the closure.
     /// </summary>
@@ -22,7 +24,10 @@ public sealed class LoadClosureInstruction(Closure value, Variable destination, 
     public override int Cost => 5;
 
     /// <inheritdoc/>
-    protected override LoadClosureInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override LoadClosureInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         var cloned = new LoadClosureInstruction(Value, MapVariable(variables, Destination), parent);
         Value.AddReadLocation(cloned);

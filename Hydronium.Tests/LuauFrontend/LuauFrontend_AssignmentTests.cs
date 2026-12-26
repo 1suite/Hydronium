@@ -31,11 +31,17 @@ public class LuauFrontend_AssignmentTests : TestBase
     {
         var block = ParseAndLower(source);
 
-        var instructions = block.Instructions.Where(i => i is not ReturnInstruction).ToList(); // Ignore the implicit return at the end of the block.
-        Assert.Equal(variableNames.Length * 2, instructions.Count); // we should have exactly 2 instructions per variable: one for the value (Load*) and one for the assignment (SetLocal
+        var instructions = block.Instructions
+            .Where(i => i is not ReturnInstruction)
+            .ToList(); // Ignore the implicit return at the end of the block.
+
+        Assert.Equal(
+            variableNames.Length * 2,
+            instructions.Count); // we should have exactly 2 instructions per variable: one for the value (Load*) and one for the assignment (SetLocal
 
         // Ensure all values are loaded into temporaries
         var loadInstructions = instructions.OfType<LoadNumberInstruction>().ToList();
+
         Assert.Equal(values.Length, loadInstructions.Count);
 
         for (var i = 0; i < values.Length; i++)
@@ -45,15 +51,18 @@ public class LuauFrontend_AssignmentTests : TestBase
 
         // Ensure all variables are assigned from the correct temporary
         var setLocalInstructions = instructions.OfType<SetLocalInstruction>().ToList();
+
         Assert.Equal(variableNames.Length, setLocalInstructions.Count);
 
         for (var i = 0; i < variableNames.Length; i++)
         {
             var setLocal = setLocalInstructions[i];
+
             Assert.Equal(variableNames[i], setLocal.Destination.Name);
 
             // Track the source operand back to verify it originated from the correct load instruction
             var writeLocation = Assert.IsType<LoadNumberInstruction>(setLocal.Source.GetWriteLocation());
+
             Assert.Equal(values[i], writeLocation.Value);
         }
     }
@@ -63,24 +72,31 @@ public class LuauFrontend_AssignmentTests : TestBase
     public void Lower_LocalAssignmentStatement_ShouldAllowNoValues()
     {
         var block = ParseAndLower("local a, b, c, d");
-        var instructions = block.Instructions.Where(i => i is not ReturnInstruction).ToList(); // Ignore the implicit return at the end of the block.
+        var instructions = block.Instructions
+            .Where(i => i is not ReturnInstruction)
+            .ToList(); // Ignore the implicit return at the end of the block.
 
         // One LoadNil & one SetLocal per declared variable.
         Assert.Equal(8, instructions.Count);
 
         var loadNilInstructions = instructions.OfType<LoadNilInstruction>().ToList();
+
         Assert.Equal(4, loadNilInstructions.Count);
 
         var setLocalInstructions = instructions.OfType<SetLocalInstruction>().ToList();
+
         Assert.Equal(4, setLocalInstructions.Count);
 
         var expectedNames = new[] { "a", "b", "c", "d" };
+
         for (var i = 0; i < expectedNames.Length; i++)
         {
             var setLocal = setLocalInstructions[i];
+
             Assert.Equal(expectedNames[i], setLocal.Destination.Name);
 
             var writeLocation = Assert.IsType<LoadNilInstruction>(setLocal.Source.GetWriteLocation());
+
             Assert.Same(loadNilInstructions[i], writeLocation);
         }
     }
@@ -128,24 +144,31 @@ public class LuauFrontend_AssignmentTests : TestBase
         "a, b, c = f(), 1",
         new[] { "a" }
     )]
-    public void Lower_AssignmentStatement_WithFunctionCall_ShouldBalance(string source, string[] orderedOccupiedGlobalNames)
+    public void Lower_AssignmentStatement_WithFunctionCall_ShouldBalance(
+        string source,
+        string[] orderedOccupiedGlobalNames)
     {
         var block = ParseAndLower(source);
 
         int i = 0;
+
         foreach (var instruction in block.Instructions)
         {
             if (instruction is CallInstruction callInstruction)
             {
                 Assert.Equal(orderedOccupiedGlobalNames.Length, callInstruction.Destinations.Count);
+
                 foreach (var variable in callInstruction.Destinations)
                 {
                     var expectedGlobalName = orderedOccupiedGlobalNames[i];
                     var readLocations = variable.GetReadLocations();
+
                     Assert.Single(readLocations);
 
                     var setGlobalInstruction = Assert.IsType<SetGlobalInstruction>(readLocations[0]);
+
                     Assert.Equal(expectedGlobalName, setGlobalInstruction.Global);
+
                     i++;
                 }
             }
@@ -180,6 +203,7 @@ public class LuauFrontend_AssignmentTests : TestBase
         var block = ParseAndLower(source);
 
         var loweredValuesByGlobal = new Dictionary<string, double?>(globalNames.Length);
+
         foreach (var instruction in block.Instructions)
         {
             switch (instruction)
@@ -191,7 +215,9 @@ public class LuauFrontend_AssignmentTests : TestBase
                         );
                         loweredValuesByGlobal[setGlobalInstruction.Global] = loadNumberInstruction.Value;
                     }
+
                     break;
+
                 case LoadNilInstruction loadNilInstruction:
                     {
                         var setGlobalInstruction = Assert.IsType<SetGlobalInstruction>(
@@ -199,6 +225,7 @@ public class LuauFrontend_AssignmentTests : TestBase
                         );
                         loweredValuesByGlobal[setGlobalInstruction.Global] = null;
                     }
+
                     break;
             }
         }
@@ -208,6 +235,7 @@ public class LuauFrontend_AssignmentTests : TestBase
         for (var i = 0; i < globalNames.Length; i++)
         {
             var expectedGlobal = globalNames[i];
+
             Assert.True(loweredValuesByGlobal.ContainsKey(expectedGlobal));
 
             if (i < values.Length)
@@ -246,7 +274,9 @@ public class LuauFrontend_AssignmentTests : TestBase
         string[] localNames,
         string[] globalNames)
     {
-        var prefixBlock = string.IsNullOrEmpty(declarationSource) ? null : ParseAndLower(declarationSource);
+        var prefixBlock = string.IsNullOrEmpty(declarationSource)
+            ? null
+            : ParseAndLower(declarationSource);
         var prefixInstructionCount = prefixBlock?.Instructions.Count(i => i is not ReturnInstruction) ?? 0;
 
         var block = ParseAndLower(declarationSource + "\n" + assignmentSource);
@@ -259,18 +289,23 @@ public class LuauFrontend_AssignmentTests : TestBase
             .ToList();
 
         var (localIndex, globalIndex) = (0, 0);
+
         foreach (var instruction in assignmentInstructions)
         {
             switch (instruction)
             {
                 case SetLocalInstruction setLocalInstruction:
                     Assert.Equal(localNames[localIndex], setLocalInstruction.Destination.Name);
+
                     localIndex++;
                     break;
+
                 case SetGlobalInstruction setGlobalInstruction:
                     Assert.Equal(globalNames[globalIndex], setGlobalInstruction.Global);
+
                     globalIndex++;
                     break;
+
                 default:
                     break;
             }
@@ -289,13 +324,15 @@ public class LuauFrontend_AssignmentTests : TestBase
 
         var rhsReads = allInstructions
             .Select((instruction, index) => (instruction, index))
-            .Where(pair => pair.instruction is GetGlobalInstruction getGlobalInstruction && (getGlobalInstruction.Global is "a" or "b"))
+            .Where(
+                pair => pair.instruction is GetGlobalInstruction getGlobalInstruction && (getGlobalInstruction.Global is "a" or "b"))
             .Select(pair => pair.index)
             .ToList();
 
         var lhsWrites = allInstructions
             .Select((instruction, index) => (instruction, index))
-            .Where(pair => pair.instruction is SetGlobalInstruction setGlobalInstruction && (setGlobalInstruction.Global is "a" or "b"))
+            .Where(
+                pair => pair.instruction is SetGlobalInstruction setGlobalInstruction && (setGlobalInstruction.Global is "a" or "b"))
             .Select(pair => pair.index)
             .ToList();
 

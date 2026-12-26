@@ -25,6 +25,7 @@ public class Optimization_CellDeadStoreElimination : TestBase
         Assert.DoesNotContain(allInstructions, i => i is LoadNilInstruction);
 
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
+
         Assert.Empty(returnInstruction.Arguments);
     }
 
@@ -53,6 +54,7 @@ public class Optimization_CellDeadStoreElimination : TestBase
             .Single(l => l.Cell.Name == "p" && l.Parent.AssociatedClosure == entry.AssociatedClosure);
 
         var firstStoreValue = Assert.IsType<LoadStringInstruction>(setCellInstructions[0].Value.GetWriteLocation());
+
         Assert.Equal("first", firstStoreValue.Value);
     }
 
@@ -92,16 +94,23 @@ public class Optimization_CellDeadStoreElimination : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
 
-        Assert.DoesNotContain(allInstructions, i => i is SetCellInstruction sc && (sc.Cell.Name == "p" || sc.Cell.Name == "q"));
-        Assert.DoesNotContain(allInstructions, i => i is LoadCellInstruction lc && (lc.Cell.Name == "p" || lc.Cell.Name == "q"));
+        Assert.DoesNotContain(
+            allInstructions,
+            i => i is SetCellInstruction sc && (sc.Cell.Name == "p" || sc.Cell.Name == "q"));
+        Assert.DoesNotContain(
+            allInstructions,
+            i => i is LoadCellInstruction lc && (lc.Cell.Name == "p" || lc.Cell.Name == "q"));
 
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
+
         Assert.Equal(2, returnInstruction.Arguments.Count);
 
         var pValue = Assert.IsType<LoadNumberInstruction>(returnInstruction.Arguments[0].GetRootWriteLocation());
+
         Assert.Equal(3d, pValue.Value);
 
         var qValue = Assert.IsType<LoadNumberInstruction>(returnInstruction.Arguments[1].GetRootWriteLocation());
+
         Assert.Equal(2d, qValue.Value);
     }
 }

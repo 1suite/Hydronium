@@ -198,8 +198,10 @@ public sealed class LuauWriter : IWriter
     /// </summary>
     /// <param name="block">The block to look up.</param>
     /// <returns>The block's id, or -1 when unknown.</returns>
-    public int GetBlockId(BasicBlock block) =>
-        _frames.Count > 0 && CurrentFrame.BlockIds.TryGetValue(block, out int id) ? id : -1;
+    public int GetBlockId(BasicBlock block)
+    {
+        return _frames.Count > 0 && CurrentFrame.BlockIds.TryGetValue(block, out int id) ? id : -1;
+    }
 
     private string Name(string prefix, int id)
     {
@@ -221,6 +223,7 @@ public sealed class LuauWriter : IWriter
         }
 
         name = Minify ? AllocateName(CurrentFrame) : CellName(cell);
+
         if (Minify)
         {
             CurrentFrame.Captures.Add(name);
@@ -253,8 +256,10 @@ public sealed class LuauWriter : IWriter
         return name;
     }
 
-    private static bool IsWriterName(string name) =>
-        name.Length > 1 && name[0] is 'v' or 'a' && name[1..].All(char.IsAsciiDigit);
+    private static bool IsWriterName(string name)
+    {
+        return name.Length > 1 && name[0] is 'v' or 'a' && name[1..].All(char.IsAsciiDigit);
+    }
 
     private Variable ResolveAlias(Variable variable)
     {
@@ -279,6 +284,7 @@ public sealed class LuauWriter : IWriter
     /// Precedence of atoms (literals, names, calls): higher than any operator.
     /// </summary>
     public const int AtomPrecedence = 100;
+
     /// <summary>
     /// Precedence of unary operators in Luau.
     /// </summary>
@@ -294,16 +300,24 @@ public sealed class LuauWriter : IWriter
     internal const int VariadicAppendLocals = 2;
 
     // Text of a value in a position that accepts any expression.
-    private string GetVariableName(Variable variable) => RenderValue(variable, 0, requirePrefix: false);
+    private string GetVariableName(Variable variable)
+    {
+        return RenderValue(variable, 0, requirePrefix: false);
+    }
 
     // Text of a value as an operand of an operator of `minimumPrecedence`, which
     // is parenthesized when the folded expression binds looser.
-    private string GetOperandName(Variable variable, int minimumPrecedence) =>
-        RenderValue(variable, minimumPrecedence, requirePrefix: false);
+    private string GetOperandName(Variable variable, int minimumPrecedence)
+    {
+        return RenderValue(variable, minimumPrecedence, requirePrefix: false);
+    }
 
     // Text of a value as a call callee, method receiver or subscript base, which
     // has to be a prefix expression.
-    private string GetPrefixName(Variable variable) => RenderValue(variable, 0, requirePrefix: true);
+    private string GetPrefixName(Variable variable)
+    {
+        return RenderValue(variable, 0, requirePrefix: true);
+    }
 
     private string RenderValue(Variable variable, int minimumPrecedence, bool requirePrefix)
     {
@@ -335,6 +349,7 @@ public sealed class LuauWriter : IWriter
         }
 
         var frame = _frames.Count > 0 ? CurrentFrame : _standalone;
+
         if (Minify && frame is not null)
         {
             if (!frame.ShortNames.TryGetValue(variable, out var shortName))
@@ -402,6 +417,7 @@ public sealed class LuauWriter : IWriter
     private static bool EndsInHex(string text)
     {
         int i = text.Length - 1;
+
         while (i >= 0 && char.IsAsciiHexDigit(text[i]))
         {
             i--;
@@ -443,10 +459,12 @@ public sealed class LuauWriter : IWriter
 
     // Parameters are the first locals of their closure, so minified output names them
     // from the same pool as every other value of it.
-    private string GetArgumentName(int index) =>
-        _frames.Count > 0 && index < CurrentFrame.ArgumentNames.Count
+    private string GetArgumentName(int index)
+    {
+        return _frames.Count > 0 && index < CurrentFrame.ArgumentNames.Count
             ? CurrentFrame.ArgumentNames[index]
             : $"a{index.ToString(CultureInfo.InvariantCulture)}";
+    }
 
     // Structure
 
@@ -499,7 +517,9 @@ public sealed class LuauWriter : IWriter
         string name = NameVariable(destination);
         bool fresh = _frames.Count == 0 || DeclareLocal(name);
 
-        WriteStatement($"{(fresh ? "local " : "")}{name}{EqualsSign}function({string.Join(Comma, arguments)})");
+        WriteStatement($"{(fresh
+            ? "local "
+            : "")}{name}{EqualsSign}function({string.Join(Comma, arguments)})");
 
         var indent = Indent();
         _frames.Push(frame);
@@ -512,6 +532,7 @@ public sealed class LuauWriter : IWriter
         return new OnDispose(() =>
         {
             FlushVariadic();
+
             // Falling off the end of a function also returns zero values.
             if (Minify && !TryDropLastLine("return"))
             {
@@ -893,11 +914,20 @@ public sealed class LuauWriter : IWriter
         }
     }
 
-    private void CloseIndent() => _indents.Pop().Dispose();
+    private void CloseIndent()
+    {
+        _indents.Pop().Dispose();
+    }
 
-    private string Words(string left, string right) => Minify ? Join(left, right) : $"{left} {right}";
+    private string Words(string left, string right)
+    {
+        return Minify ? Join(left, right) : $"{left} {right}";
+    }
 
-    private string Words(string left, string middle, string right) => Words(Words(left, middle), right);
+    private string Words(string left, string middle, string right)
+    {
+        return Words(Words(left, middle), right);
+    }
 
     // Every statement goes through here. A statement whose text starts with `(` is
     // read as a continuation of the statement before it (`local a = b` followed by
@@ -918,32 +948,50 @@ public sealed class LuauWriter : IWriter
     // Instructions
 
     /// <inheritdoc/>
-    public override void WriteLoadNil(Variable destination) =>
+    public override void WriteLoadNil(Variable destination)
+    {
         WriteAssignment(destination, "nil");
+    }
 
     /// <inheritdoc/>
-    public override void WriteLoadString(string value, Variable destination) =>
+    public override void WriteLoadString(string value, Variable destination)
+    {
         WriteAssignment(destination, Quote(value));
+    }
 
-    internal string FormatNumber(double value) => Minify ? LuauNumbers.Double(value) : IWriter.Double(value);
+    internal string FormatNumber(double value)
+    {
+        return Minify ? LuauNumbers.Double(value) : IWriter.Double(value);
+    }
 
-    internal string FormatInteger(long value) => Minify ? LuauNumbers.Integer(value) : IWriter.Integer(value);
+    internal string FormatInteger(long value)
+    {
+        return Minify ? LuauNumbers.Integer(value) : IWriter.Integer(value);
+    }
 
     /// <inheritdoc/>
-    public override void WriteLoadNumber(double value, Variable destination) =>
+    public override void WriteLoadNumber(double value, Variable destination)
+    {
         WriteAssignment(destination, FormatNumber(value));
+    }
 
     /// <inheritdoc/>
-    public override void WriteLoadInteger(long value, Variable destination) =>
+    public override void WriteLoadInteger(long value, Variable destination)
+    {
         WriteAssignment(destination, FormatInteger(value));
+    }
 
     /// <inheritdoc/>
-    public override void WriteLoadBoolean(bool value, Variable destination) =>
+    public override void WriteLoadBoolean(bool value, Variable destination)
+    {
         WriteAssignment(destination, Bool(value));
+    }
 
     /// <inheritdoc/>
-    public override void WriteGetGlobal(string global, Variable destination) =>
+    public override void WriteGetGlobal(string global, Variable destination)
+    {
         WriteAssignment(destination, global);
+    }
 
     /// <inheritdoc/>
     public override void WriteSetGlobal(Variable source, string global)
@@ -953,8 +1001,10 @@ public sealed class LuauWriter : IWriter
     }
 
     /// <inheritdoc/>
-    public override void WriteGetTable(Variable table, Variable key, Variable destination) =>
+    public override void WriteGetTable(Variable table, Variable key, Variable destination)
+    {
         WriteAssignment(destination, $"{GetPrefixName(table)}{Index(key)}");
+    }
 
     /// <inheritdoc/>
     public override void WriteSetTable(Variable table, Variable key, Variable value)
@@ -964,21 +1014,29 @@ public sealed class LuauWriter : IWriter
     }
 
     // `t.x` when the key is already the text of a field, `t[key]` otherwise.
-    private string Index(Variable key) =>
-        FieldName(key) is { } field
+    private string Index(Variable key)
+    {
+        return FieldName(key) is { } field
             ? $".{field}"
             : $"[{GetVariableName(key)}]";
+    }
 
-    private string? FieldName(Variable key) =>
-        LuauFieldNames.Of(ResolveAlias(key)) ?? LuauFieldNames.FromText(GetVariableName(key));
+    private string? FieldName(Variable key)
+    {
+        return LuauFieldNames.Of(ResolveAlias(key)) ?? LuauFieldNames.FromText(GetVariableName(key));
+    }
 
     /// <inheritdoc/>
-    public override void WriteSetLocal(Variable source, Variable destination) =>
+    public override void WriteSetLocal(Variable source, Variable destination)
+    {
         WriteAssignment(destination, GetVariableName(source));
+    }
 
     /// <inheritdoc/>
-    public override void WriteNewTable(Variable destination, int size) =>
+    public override void WriteNewTable(Variable destination, int size)
+    {
         WriteAssignment(destination, "{}");
+    }
 
     // Declares a table whose stores the emitter folded back into its
     // constructor, so `{}` plus `t[1] = 1` prints as `{ 1 }` again.
@@ -999,26 +1057,33 @@ public sealed class LuauWriter : IWriter
     }
 
     // `{ 1, 2, ["x"] = 3 }`: a value without a key appends at the next array index.
-    private string RenderTableLiteral(IReadOnlyList<LuauTableEntry> entries) =>
-        entries.Count == 0
+    private string RenderTableLiteral(IReadOnlyList<LuauTableEntry> entries)
+    {
+        return entries.Count == 0
             ? "{}"
             : Minify
                 ? $"{{{string.Join(Comma, entries.Select(RenderTableEntry))}}}"
                 : $"{{ {string.Join(Comma, entries.Select(RenderTableEntry))} }}";
+    }
 
-    private string RenderTableEntry(LuauTableEntry entry) => entry switch
+    private string RenderTableEntry(LuauTableEntry entry)
     {
-        { Name: { } name } => $"{name}{EqualsSign}{GetVariableName(entry.Value)}",
-        { Key: { } key } => $"{RenderKey(key)}{EqualsSign}{GetVariableName(entry.Value)}",
-        _ => GetVariableName(entry.Value),
-    };
+        return entry switch
+        {
+            { Name: { } name } => $"{name}{EqualsSign}{GetVariableName(entry.Value)}",
+            { Key: { } key } => $"{RenderKey(key)}{EqualsSign}{GetVariableName(entry.Value)}",
+            _ => GetVariableName(entry.Value),
+        };
+    }
 
     // A key that reads as a field prints bare (`{ x = 1 }`), any other key keeps
     // the bracketed form (`{ ["a b"] = 1 }`).
-    private string RenderKey(Variable key) =>
-        FieldName(key) is { } field
+    private string RenderKey(Variable key)
+    {
+        return FieldName(key) is { } field
             ? field
             : $"[{GetVariableName(key)}]";
+    }
 
     /// <inheritdoc/>
     public override void WriteAppendList(Variable table, IEnumerable<Variable> sources)
@@ -1056,8 +1121,10 @@ public sealed class LuauWriter : IWriter
     }
 
     /// <inheritdoc/>
-    public override void WriteLoadCell(Cell cell, Variable destination) =>
+    public override void WriteLoadCell(Cell cell, Variable destination)
+    {
         WriteAssignment(destination, GetCellName(cell));
+    }
 
     /// <inheritdoc/>
     public override void WriteSetCell(Cell cell, Variable source)
@@ -1085,6 +1152,7 @@ public sealed class LuauWriter : IWriter
             }
 
             int start = i++;
+
             while (i < text.Length && LuauFieldNames.IsIdentifierPart(text[i]))
             {
                 i++;
@@ -1100,10 +1168,12 @@ public sealed class LuauWriter : IWriter
     }
 
     /// <inheritdoc/>
-    public override void WriteUnary(Variable target, Operator @operator, Variable destination) =>
+    public override void WriteUnary(Variable target, Operator @operator, Variable destination)
+    {
         WriteAssignment(
             destination,
             Join(GetOperatorText(@operator), GetOperandName(target, UnaryPrecedence)));
+    }
 
     /// <inheritdoc/>
     public override void WriteBinary(
@@ -1120,7 +1190,9 @@ public sealed class LuauWriter : IWriter
             lhs += " ";
         }
 
-        WriteAssignment(destination, Operate(lhs, GetOperatorText(@operator), GetOperandName(right, rightPrecedence)));
+        WriteAssignment(
+            destination,
+            Operate(lhs, GetOperatorText(@operator), GetOperandName(right, rightPrecedence)));
     }
 
     /// <inheritdoc/>
@@ -1179,12 +1251,17 @@ public sealed class LuauWriter : IWriter
     {
         ArgumentException.ThrowIfNullOrEmpty(callee);
 
-        WriteCallExpression($"{callee}({BuildArgumentList(arguments, usesVariadic)})", [.. destinations], setsVariadic);
+        WriteCallExpression(
+            $"{callee}({BuildArgumentList(arguments, usesVariadic)})",
+            [.. destinations],
+            setsVariadic);
     }
 
     /// <inheritdoc/>
-    public override void WriteLoadArgument(int index, Variable destination) =>
+    public override void WriteLoadArgument(int index, Variable destination)
+    {
         WriteAssignment(destination, GetArgumentName(index));
+    }
 
     /// <inheritdoc/>
     public override void WriteLoadVariadic(IEnumerable<Variable> destinations)
@@ -1194,8 +1271,11 @@ public sealed class LuauWriter : IWriter
     }
 
     /// <inheritdoc/>
-    public override void WritePhi(List<PhiCandidate> candidates, Variable destination) =>
-        throw new InvalidOperationException("A phi instruction survived SSA destruction; Luau emission requires destructed SSA.");
+    public override void WritePhi(List<PhiCandidate> candidates, Variable destination)
+    {
+        throw new InvalidOperationException(
+            "A phi instruction survived SSA destruction; Luau emission requires destructed SSA.");
+    }
 
     /// <inheritdoc/>
     public override void WriteReturn(IEnumerable<Variable> arguments, bool usesVariadic)
@@ -1215,7 +1295,10 @@ public sealed class LuauWriter : IWriter
     }
 
     /// <inheritdoc/>
-    public override void WriteJump(BasicBlock target) => WriteJump(target, suppressContinue: false);
+    public override void WriteJump(BasicBlock target)
+    {
+        WriteJump(target, suppressContinue: false);
+    }
 
     // `suppressContinue` is for the jump that ends a loop body: reaching the end of
     // the body already means the next iteration, so the `continue` is not written.
@@ -1258,8 +1341,10 @@ public sealed class LuauWriter : IWriter
         Variable control,
         IEnumerable<Variable> loopVariables,
         BasicBlock body,
-        BasicBlock exit) =>
+        BasicBlock exit)
+    {
         WriteGenericForLoop(iterator, state, control, loopVariables, body, exit, kept: null);
+    }
 
     public void WriteGenericForLoop(
         Variable iterator,
@@ -1288,6 +1373,7 @@ public sealed class LuauWriter : IWriter
         string values = $"{GetVariableName(iterator)}{Comma}{GetVariableName(state)}{Comma}{GetVariableName(control)}";
         WriteStatement(Words($"for {string.Join(Comma, variables)} in", values, "do"));
         OpenScope(ScopeKind.Loop, new LoopContext(body, exit));
+
         foreach (var name in variables)
         {
             DeclareLocal(name);
@@ -1302,7 +1388,7 @@ public sealed class LuauWriter : IWriter
     // A generic for whose iterator, state and control all come from one call:
     // `for k, v in ipairs(t)` instead of `for k, v in iter, state, control`.
     /// <summary>
-    /// Writes `for ... in <call> do` when the loop's iterator, state and control come from one call.
+    /// Writes <c>for ... in &lt;call&gt; do</c> when the loop's iterator, state and control come from one call.
     /// </summary>
     /// <param name="call">The call producing them.</param>
     /// <param name="loopVariables">The variables bound per iteration.</param>
@@ -1323,6 +1409,7 @@ public sealed class LuauWriter : IWriter
 
         WriteStatement(Words($"for {string.Join(Comma, variables)} in", RenderCall(call), "do"));
         OpenScope(ScopeKind.Loop, new LoopContext(body, exit));
+
         foreach (var name in variables)
         {
             DeclareLocal(name);
@@ -1340,8 +1427,10 @@ public sealed class LuauWriter : IWriter
         Variable limit,
         Variable step,
         BasicBlock body,
-        BasicBlock exit) =>
+        BasicBlock exit)
+    {
         WriteNumericForLoopHeader(counter, initial: null, limit, step, body, exit);
+    }
 
     // A numeric for whose initial value the emitter folded out of the preheader:
     // `for i = 1, n, 1` instead of `i = 1` followed by `for i = i, n, 1`.
@@ -1379,7 +1468,9 @@ public sealed class LuauWriter : IWriter
             : NameVariable(counter);
         string stop = GetVariableName(limit);
         string increment = GetVariableName(step);
-        string range = increment == "1" ? $"{start}{Comma}{stop}" : $"{start}{Comma}{stop}{Comma}{increment}";
+        string range = increment == "1"
+            ? $"{start}{Comma}{stop}"
+            : $"{start}{Comma}{stop}{Comma}{increment}";
         WriteStatement(Words($"for {name}{EqualsSign}{range}", "do"));
         OpenScope(ScopeKind.Loop, new LoopContext(body, exit));
         DeclareLocal(name);
@@ -1502,7 +1593,8 @@ public sealed class LuauWriter : IWriter
         {
             if (destinations.Count > 0)
             {
-                throw new NotSupportedException("A call that overflows to variadic values cannot also fix destinations without a temporary.");
+                throw new NotSupportedException(
+                    "A call that overflows to variadic values cannot also fix destinations without a temporary.");
             }
 
             CurrentFrame.PendingVariadic = call;
@@ -1567,25 +1659,29 @@ public sealed class LuauWriter : IWriter
     /// </summary>
     /// <param name="operator">The operator to map.</param>
     /// <returns>The Luau precedence.</returns>
-    public static int GetOperatorPrecedence(Operator @operator) => @operator switch
+    public static int GetOperatorPrecedence(Operator @operator)
     {
-        Operator.Or => 1,
-        Operator.And => 2,
-        Operator.EqualEqual or Operator.NotEqual or Operator.LessThan
-            or Operator.LessThanOrEqual or Operator.GreaterThan or Operator.GreaterThanOrEqual => 3,
-        Operator.Concat => 4,
-        Operator.Plus or Operator.Minus => 5,
-        Operator.Multiply or Operator.Divide or Operator.FloorDivide or Operator.Mod => 6,
-        Operator.Not or Operator.Length => UnaryPrecedence,
-        Operator.Pow => 8,
-        _ => throw new NotSupportedException($"No Luau precedence is mapped for '{@operator}'."),
-    };
+        return @operator switch
+        {
+            Operator.Or => 1,
+            Operator.And => 2,
+            Operator.EqualEqual or Operator.NotEqual or Operator.LessThan
+                or Operator.LessThanOrEqual or Operator.GreaterThan or Operator.GreaterThanOrEqual => 3,
+            Operator.Concat => 4,
+            Operator.Plus or Operator.Minus => 5,
+            Operator.Multiply or Operator.Divide or Operator.FloorDivide or Operator.Mod => 6,
+            Operator.Not or Operator.Length => UnaryPrecedence,
+            Operator.Pow => 8,
+            _ => throw new NotSupportedException($"No Luau precedence is mapped for '{@operator}'."),
+        };
+    }
 
     // Equal precedence needs parentheses on the side opposite the associativity:
     // keep both (a ^ b) ^ c and a - (b - c) grouped as written.
     internal static (int Expression, int Left, int Right) BinaryPrecedence(Operator op)
     {
         int precedence = GetOperatorPrecedence(op);
+
         return IsRightAssociative(op)
             ? (precedence, precedence + 1, precedence)
             : (precedence, precedence, precedence + 1);
@@ -1595,34 +1691,39 @@ public sealed class LuauWriter : IWriter
     /// Whether an IR operator is right-associative in Luau.
     /// </summary>
     /// <param name="operator">The operator to test.</param>
-    public static bool IsRightAssociative(Operator @operator) =>
-        @operator is Operator.Concat or Operator.Pow;
+    public static bool IsRightAssociative(Operator @operator)
+    {
+        return @operator is Operator.Concat or Operator.Pow;
+    }
 
     /// <summary>
     /// Maps an IR operator to its Luau text.
     /// </summary>
     /// <param name="operator">The operator to map.</param>
     /// <returns>The operator's text.</returns>
-    public static string GetOperatorText(Operator @operator) => @operator switch
+    public static string GetOperatorText(Operator @operator)
     {
-        Operator.Plus => "+",
-        Operator.Minus => "-",
-        Operator.Multiply => "*",
-        Operator.Divide => "/",
-        Operator.FloorDivide => "//",
-        Operator.Mod => "%",
-        Operator.Pow => "^",
-        Operator.Concat => "..",
-        Operator.And => "and",
-        Operator.Or => "or",
-        Operator.EqualEqual => "==",
-        Operator.NotEqual => "~=",
-        Operator.LessThan => "<",
-        Operator.LessThanOrEqual => "<=",
-        Operator.GreaterThan => ">",
-        Operator.GreaterThanOrEqual => ">=",
-        Operator.Length => "#",
-        Operator.Not => "not ",
-        _ => throw new NotSupportedException($"No Luau operator is mapped for '{@operator}'."),
-    };
+        return @operator switch
+        {
+            Operator.Plus => "+",
+            Operator.Minus => "-",
+            Operator.Multiply => "*",
+            Operator.Divide => "/",
+            Operator.FloorDivide => "//",
+            Operator.Mod => "%",
+            Operator.Pow => "^",
+            Operator.Concat => "..",
+            Operator.And => "and",
+            Operator.Or => "or",
+            Operator.EqualEqual => "==",
+            Operator.NotEqual => "~=",
+            Operator.LessThan => "<",
+            Operator.LessThanOrEqual => "<=",
+            Operator.GreaterThan => ">",
+            Operator.GreaterThanOrEqual => ">=",
+            Operator.Length => "#",
+            Operator.Not => "not ",
+            _ => throw new NotSupportedException($"No Luau operator is mapped for '{@operator}'."),
+        };
+    }
 }

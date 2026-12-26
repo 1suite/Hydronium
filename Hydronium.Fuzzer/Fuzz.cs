@@ -25,12 +25,14 @@ internal static class Fuzz
         var tree = LuaSyntaxTree.ParseText(source, Options);
 
         var errors = Errors(tree);
+
         if (errors.Count > 0)
         {
             return new Run(null, new Failure("generator", string.Join("; ", errors.Take(3))));
         }
 
         LuauIR ir;
+
         try
         {
             ir = LuauFrontend.Lower(tree.GetCompilationUnitRoot());
@@ -50,6 +52,7 @@ internal static class Fuzz
         }
 
         string emitted;
+
         try
         {
             emitted = new LuauEmitter().Emit(ir.RootClosure);
@@ -60,17 +63,23 @@ internal static class Fuzz
         }
 
         var reparsed = Errors(LuaSyntaxTree.ParseText(emitted, Options));
+
         return reparsed.Count > 0
             ? new Run(emitted, new Failure("re-parse", string.Join("; ", reparsed.Take(3))))
             : new Run(emitted, null);
     }
 
-    private static OptimizationPipeline Pipeline() => OptimizationPipeline.CreateDefault();
+    private static OptimizationPipeline Pipeline()
+    {
+        return OptimizationPipeline.CreateDefault();
+    }
 
-    private static List<string> Errors(SyntaxTree tree) =>
-        [.. tree.GetDiagnostics()
+    private static List<string> Errors(SyntaxTree tree)
+    {
+        return [.. tree.GetDiagnostics()
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => diagnostic.ToString())];
+    }
 
     // The first frames are what identifies a failure inside the pipeline.
     private static string Describe(Exception exception)

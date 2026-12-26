@@ -57,7 +57,7 @@ public class OptimizationPipeline
     /// <param name="ir">The IR to optimize.</param>
     public void Run(LuauIR ir)
     {
-        // Published before the first sweep, so every consumer — including passes —
+        // Published before the first sweep, so every consumer â€” including passes â€”
         // reads one shared signal instead of rebuilding its own heuristic.
         ir.Analysis ??= new AnalysisContext(ir);
 

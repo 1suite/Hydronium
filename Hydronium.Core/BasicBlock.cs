@@ -13,18 +13,22 @@ public sealed class BasicBlock : IMappedToNode
     /// The closure this block belongs to.
     /// </summary>
     public Closure AssociatedClosure { get; }
+
     /// <summary>
     /// The fluent emitter that appends instructions to this block.
     /// </summary>
     public InstructionEmitter InstructionEmitter { get; }
+
     /// <summary>
     /// The variable scope of this block.
     /// </summary>
     public VariableEmitter VariableEmitter { get; }
+
     /// <summary>
     /// The blocks with an edge into this one.
     /// </summary>
     public HashSet<BasicBlock> Predecessors { get; }
+
     /// <summary>
     /// The blocks this block has an edge to.
     /// </summary>
@@ -51,6 +55,10 @@ public sealed class BasicBlock : IMappedToNode
     private readonly List<Instruction> _instructions = [];
 #pragma warning restore IDE0032
     private bool _needsCompaction;
+
+    // Analyses must not compact the backing list while other readers enumerate it.
+    internal IEnumerable<Instruction> LiveInstructions =>
+        _instructions.Where(static instruction => !instruction.IsDead);
 
     // Removals tombstone (Instruction.IsDead) instead of splicing; the next read
     // compacts them in one O(n) pass, keeping the contiguous List layout.
@@ -153,7 +161,8 @@ public sealed class BasicBlock : IMappedToNode
 
         // Clear write location if this is an assignment instruction
         // This prevents stale references to removed instructions
-        if (instruction is IAssignationInstruction assignation && assignation.Destination.GetWriteLocation() == instruction)
+        if (instruction is IAssignationInstruction assignation
+            && assignation.Destination.GetWriteLocation() == instruction)
         {
             assignation.Destination.ClearWriteLocation();
         }
@@ -172,6 +181,7 @@ public sealed class BasicBlock : IMappedToNode
         }
 
         var index = Instructions.IndexOf(oldInstruction);
+
         if (index == -1)
         {
             throw new ArgumentException("Failed to find the instruction to replace for an unknown reason.");
@@ -200,6 +210,7 @@ public sealed class BasicBlock : IMappedToNode
         }
 
         var index = Instructions.IndexOf(oldInstruction);
+
         if (index == -1)
         {
             throw new ArgumentException("Failed to find the instruction to replace for an unknown reason.");
@@ -380,6 +391,7 @@ public sealed class BasicBlock : IMappedToNode
         while (queue.Count > 0)
         {
             var block = queue.Dequeue();
+
             if (!visited.Add(block))
             {
                 continue;
@@ -411,6 +423,7 @@ public sealed class BasicBlock : IMappedToNode
         while (queue.Count > 0)
         {
             var block = queue.Dequeue();
+
             if (!visited.Add(block))
             {
                 continue;
@@ -440,6 +453,7 @@ public sealed class BasicBlock : IMappedToNode
         // after the destination's own phis instead of being appended.
         var destinationInstructions = destination.Instructions;
         var insertionIndex = 0;
+
         while (insertionIndex < destinationInstructions.Count
             && destinationInstructions[insertionIndex] is PhiInstruction)
         {
@@ -459,6 +473,7 @@ public sealed class BasicBlock : IMappedToNode
 
             destinationInstructions.Add(instruction);
         }
+
         Instructions.Clear();
 
         if (Terminator is not null)
@@ -483,7 +498,10 @@ public sealed class BasicBlock : IMappedToNode
                 continue;
             }
 
-            var staleCandidates = phiInstruction.Candidates.Where(candidate => candidate.Predecessor == destination).ToList();
+            var staleCandidates = phiInstruction.Candidates
+                .Where(candidate => candidate.Predecessor == destination)
+                .ToList();
+
             if (staleCandidates.Count == 0)
             {
                 continue;
@@ -550,12 +568,14 @@ public sealed class BasicBlock : IMappedToNode
                     RemoveSuccessor(old);
                     AddSuccessor(destination);
                 }
+
                 if (jumpIf.FalsyTarget == old)
                 {
                     jumpIf.FalsyTarget = destination;
                     RemoveSuccessor(old);
                     AddSuccessor(destination);
                 }
+
                 break;
 
             case JumpInstruction jump:
@@ -565,6 +585,7 @@ public sealed class BasicBlock : IMappedToNode
                     RemoveSuccessor(old);
                     AddSuccessor(destination);
                 }
+
                 break;
 
             case GenericForLoopInstruction genericFor:
@@ -574,12 +595,14 @@ public sealed class BasicBlock : IMappedToNode
                     RemoveSuccessor(old);
                     AddSuccessor(destination);
                 }
+
                 if (genericFor.Exit == old)
                 {
                     genericFor.Exit = destination;
                     RemoveSuccessor(old);
                     AddSuccessor(destination);
                 }
+
                 break;
 
             case NumericForLoopInstruction numericFor:
@@ -589,12 +612,14 @@ public sealed class BasicBlock : IMappedToNode
                     RemoveSuccessor(old);
                     AddSuccessor(destination);
                 }
+
                 if (numericFor.Exit == old)
                 {
                     numericFor.Exit = destination;
                     RemoveSuccessor(old);
                     AddSuccessor(destination);
                 }
+
                 break;
         }
     }
@@ -610,18 +635,22 @@ public sealed class BasicBlock : IMappedToNode
             case JumpInstruction jump:
                 AddSuccessor(jump.Target);
                 break;
+
             case JumpIfInstruction jumpIf:
                 AddSuccessor(jumpIf.TruthyTarget);
                 AddSuccessor(jumpIf.FalsyTarget);
                 break;
+
             case GenericForLoopInstruction genericFor:
                 AddSuccessor(genericFor.Body);
                 AddSuccessor(genericFor.Exit);
                 break;
+
             case NumericForLoopInstruction numericFor:
                 AddSuccessor(numericFor.Body);
                 AddSuccessor(numericFor.Exit);
                 break;
+
             case ReturnInstruction:
                 break;
         }

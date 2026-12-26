@@ -15,11 +15,20 @@ public sealed class LoadVariadicInstruction(
     /// <summary>
     /// Always true; this instruction produces the variadic slots.
     /// </summary>
-    public bool SetsVariadic { get => true; set => throw new UnreachableException("'SetsVariadic' is not supposed to be altered on LoadVariadicInstruction."); }
+    public bool SetsVariadic
+    {
+        get => true;
+        set => throw new UnreachableException("'SetsVariadic' is not supposed to be altered on LoadVariadicInstruction.");
+    }
+
     /// <summary>
     /// Always false; this instruction does not read them.
     /// </summary>
-    public bool UsesVariadic { get => false; set => throw new UnreachableException("'UsesVariadic' is not supposed to be altered on LoadVariadicInstruction."); }
+    public bool UsesVariadic
+    {
+        get => false;
+        set => throw new UnreachableException("'UsesVariadic' is not supposed to be altered on LoadVariadicInstruction.");
+    }
 
     /// <summary>
     /// The variables receiving the variadic arguments.
@@ -30,7 +39,10 @@ public sealed class LoadVariadicInstruction(
     public override int Cost => 3;
 
     /// <inheritdoc/>
-    protected override LoadVariadicInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override LoadVariadicInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new LoadVariadicInstruction(MapVariables(variables, Destinations), parent);
     }

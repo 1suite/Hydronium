@@ -13,6 +13,7 @@ public sealed class NewTableInstruction(
     /// The variable receiving the table.
     /// </summary>
     public Variable Destination { get; set; } = destination;
+
     /// <summary>
     /// Array-size hint for the new table.
     /// </summary>
@@ -22,7 +23,10 @@ public sealed class NewTableInstruction(
     public override int Cost => 10;
 
     /// <inheritdoc/>
-    protected override NewTableInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override NewTableInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new NewTableInstruction(MapVariable(variables, Destination), Size, parent);
     }

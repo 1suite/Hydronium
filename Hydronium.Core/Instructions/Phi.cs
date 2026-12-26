@@ -11,6 +11,7 @@ public sealed class PhiCandidate(Variable value, BasicBlock predecessor)
     /// The value coming from the predecessor.
     /// </summary>
     public Variable Value { get; set; } = value;
+
     /// <summary>
     /// The predecessor block this value comes from.
     /// </summary>
@@ -21,13 +22,17 @@ public sealed class PhiCandidate(Variable value, BasicBlock predecessor)
 /// <summary>
 /// Merges values from different predecessors into one destination (SSA phi).
 /// </summary>
-public sealed class PhiInstruction(List<PhiCandidate> candidates, Variable destination, BasicBlock block) : Instruction(block), IAssignationInstruction
+public sealed class PhiInstruction(
+    List<PhiCandidate> candidates,
+    Variable destination,
+    BasicBlock block) : Instruction(block), IAssignationInstruction
 {
     // Snapshot to keep this instruction immutable against caller-side list mutations.
     /// <summary>
     /// The incoming (predecessor, value) candidates.
     /// </summary>
     public List<PhiCandidate> Candidates = [.. candidates];
+
     /// <summary>
     /// The variable receiving the merged value.
     /// </summary>
@@ -37,7 +42,10 @@ public sealed class PhiInstruction(List<PhiCandidate> candidates, Variable desti
     public override int Cost => 3;
 
     /// <inheritdoc/>
-    protected override PhiInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override PhiInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         var clonedCandidates = Candidates
             .Select(c => new PhiCandidate(MapVariable(variables, c.Value), MapBlock(blocks, c.Predecessor)))

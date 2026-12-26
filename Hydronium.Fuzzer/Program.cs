@@ -38,7 +38,8 @@ for (int i = 0; i < args.Length; i++)
 
         default:
             Console.Error.WriteLine($"unknown argument '{args[i]}'");
-            Console.Error.WriteLine("usage: Hydronium.Fuzzer [--count <n>] [--seed <n>] [--out <dir>] [--corpus] [--file <path>] [--emit]");
+            Console.Error.WriteLine(
+                "usage: Hydronium.Fuzzer [--count <n>] [--seed <n>] [--out <dir>] [--corpus] [--file <path>] [--emit]");
             return 1;
     }
 }

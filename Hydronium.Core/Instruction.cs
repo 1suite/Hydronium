@@ -49,7 +49,10 @@ public abstract class Instruction : IMappedToNode
     /// Deep-copies this instruction for <paramref name="parent"/>, remapping variables and blocks through the given dictionaries.
     /// The copy keeps this instruction's <see cref="Node"/>, as it is still the result of the same source node.
     /// </summary>
-    public Instruction? Clone(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    public Instruction? Clone(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         var cloned = CloneCore(variables, blocks, parent);
 
@@ -67,9 +70,15 @@ public abstract class Instruction : IMappedToNode
     /// Builds the copy returned by <see cref="Clone"/>: implementations only rebuild their own operands,
     /// the node mapping is transferred by <see cref="Clone"/>.
     /// </summary>
-    protected abstract Instruction? CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent);
+    protected abstract Instruction? CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent);
 
-    protected static Variable MapVariable(Dictionary<Variable, Variable> variables, Variable variable) => variables.TryGetValue(variable, out var mappedVariable) ? mappedVariable : variable;
+    protected static Variable MapVariable(Dictionary<Variable, Variable> variables, Variable variable)
+    {
+        return variables.TryGetValue(variable, out var mappedVariable) ? mappedVariable : variable;
+    }
 
     protected static List<Variable> MapVariables(
         Dictionary<Variable, Variable> mapping,
@@ -78,7 +87,10 @@ public abstract class Instruction : IMappedToNode
         return [.. variables.Select(variable => MapVariable(mapping, variable))];
     }
 
-    protected static BasicBlock MapBlock(Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock block) => blocks.TryGetValue(block, out var mappedBlock) ? mappedBlock : block;
+    protected static BasicBlock MapBlock(Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock block)
+    {
+        return blocks.TryGetValue(block, out var mappedBlock) ? mappedBlock : block;
+    }
 
     /// <summary>
     /// Rewrites operands that reference <paramref name="old"/> to use <paramref name="new"/>.
@@ -110,7 +122,10 @@ public class InstructionEmitter(BasicBlock block)
     public T Emit<T>(T instruction) where T : Instruction
     {
         // Will simplify bug detection.
-        if (_block.Terminator is not null && (!_shouldEmitFirst) && (_potentialEmitAt == -1) && (!_shouldEmitBeforeTerminator))
+        if (_block.Terminator is not null
+            && (!_shouldEmitFirst)
+            && (_potentialEmitAt == -1)
+            && (!_shouldEmitBeforeTerminator))
         {
             throw new InvalidOperationException("The block is terminated.");
         }
@@ -371,9 +386,15 @@ public class InstructionEmitter(BasicBlock block)
     /// <param name="usesVariadic">Whether the variadic arguments are passed along.</param>
     /// <param name="setsVariadic">Whether the results fill the variadic slots.</param>
     /// <returns>The emitted instruction.</returns>
-    public CallInstruction Call(Variable callee, List<Variable> arguments, List<Variable> destinations, bool usesVariadic, bool setsVariadic)
+    public CallInstruction Call(
+        Variable callee,
+        List<Variable> arguments,
+        List<Variable> destinations,
+        bool usesVariadic,
+        bool setsVariadic)
     {
-        var instruction = Emit(new CallInstruction(callee, arguments, destinations, usesVariadic, setsVariadic, _block));
+        var instruction = Emit(
+            new CallInstruction(callee, arguments, destinations, usesVariadic, setsVariadic, _block));
         callee.AddReadLocation(instruction);
 
         foreach (var argument in arguments)
@@ -399,9 +420,16 @@ public class InstructionEmitter(BasicBlock block)
     /// <param name="usesVariadic">Whether the variadic arguments are passed along.</param>
     /// <param name="setsVariadic">Whether the results fill the variadic slots.</param>
     /// <returns>The emitted instruction.</returns>
-    public NameCallInstruction NameCall(Variable callee, string method, List<Variable> arguments, List<Variable> destinations, bool usesVariadic, bool setsVariadic)
+    public NameCallInstruction NameCall(
+        Variable callee,
+        string method,
+        List<Variable> arguments,
+        List<Variable> destinations,
+        bool usesVariadic,
+        bool setsVariadic)
     {
-        var instruction = Emit(new NameCallInstruction(callee, method, arguments, destinations, usesVariadic, setsVariadic, _block));
+        var instruction = Emit(
+            new NameCallInstruction(callee, method, arguments, destinations, usesVariadic, setsVariadic, _block));
         callee.AddReadLocation(instruction);
 
         foreach (var argument in arguments)
@@ -559,6 +587,7 @@ public class InstructionEmitter(BasicBlock block)
     public LoadVariadicInstruction LoadVariadic(List<Variable> destinations)
     {
         var instruction = Emit(new LoadVariadicInstruction(destinations, _block));
+
         foreach (var destination in destinations)
         {
             destination.Finalize(instruction);
@@ -623,9 +652,16 @@ public class InstructionEmitter(BasicBlock block)
     /// <param name="body">The loop body block.</param>
     /// <param name="exit">The block the loop exits to.</param>
     /// <returns>The emitted instruction.</returns>
-    public GenericForLoopInstruction GenericForLoop(Variable iterator, Variable state, Variable control, List<Variable> loopVariables, BasicBlock body, BasicBlock exit)
+    public GenericForLoopInstruction GenericForLoop(
+        Variable iterator,
+        Variable state,
+        Variable control,
+        List<Variable> loopVariables,
+        BasicBlock body,
+        BasicBlock exit)
     {
-        var instruction = Emit(new GenericForLoopInstruction(iterator, state, control, loopVariables, body, exit, _block));
+        var instruction = Emit(
+            new GenericForLoopInstruction(iterator, state, control, loopVariables, body, exit, _block));
 
         iterator.AddReadLocation(instruction);
         state.AddReadLocation(instruction);
@@ -650,9 +686,15 @@ public class InstructionEmitter(BasicBlock block)
     /// <param name="body">The loop body block.</param>
     /// <param name="exit">The block the loop exits to.</param>
     /// <returns>The emitted instruction.</returns>
-    public NumericForLoopInstruction NumericForLoop(Variable counter, Variable limit, Variable step, BasicBlock body, BasicBlock exit)
+    public NumericForLoopInstruction NumericForLoop(
+        Variable counter,
+        Variable limit,
+        Variable step,
+        BasicBlock body,
+        BasicBlock exit)
     {
-        var instruction = Emit(new NumericForLoopInstruction(counter, limit, step, body, exit, _block));
+        var instruction = Emit(
+            new NumericForLoopInstruction(counter, limit, step, body, exit, _block));
 
         counter.AddReadLocation(instruction);
         limit.AddReadLocation(instruction);

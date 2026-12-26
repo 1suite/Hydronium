@@ -1,7 +1,8 @@
 # Fuzzer
 
 ```
-dotnet run --project Hydronium.Fuzzer -- [--count <n>] [--seed <n>] [--out <dir>] [--corpus] [--file <path>] [--emit]
+dotnet run --project Hydronium.Fuzzer -- [--count <n>] [--seed <n>]
+    [--out <dir>] [--corpus] [--file <path>] [--emit]
 ```
 
 | Flag | Effect |
@@ -21,7 +22,7 @@ Each program goes through five stages (`Fuzz.Check`), and the first failing stag
 
 Example output:
 
-```
+```console
 $ dotnet run --project Hydronium.Fuzzer -- --count 3 --seed 0
 seed 0 ok
 seed 1 ok

@@ -50,7 +50,10 @@ public class LuauFrontend_StringTests : TestBase
         if (expectedArgs.Length == 0)
         {
             // This should only be LoadString
-            var loadStringInstruction = instructions.OfType<LoadStringInstruction>().FirstOrDefault();
+            var loadStringInstruction = instructions
+                .OfType<LoadStringInstruction>()
+                .FirstOrDefault();
+
             Assert.NotNull(loadStringInstruction);
             Assert.Equal(expectedString, loadStringInstruction.Value);
         }
@@ -59,7 +62,10 @@ public class LuauFrontend_StringTests : TestBase
             Assert.NotNull(nameCall);
             Assert.Equal("format", nameCall.Method);
 
-            var firstArg = instructions.OfType<LoadStringInstruction>().First(i => i.Value == expectedString);
+            var firstArg = instructions
+                .OfType<LoadStringInstruction>()
+                .First(i => i.Value == expectedString);
+
             Assert.Equal(firstArg.Destination, nameCall.Userdata);
 
             for (var i = 0; i < expectedArgs.Length; i++)

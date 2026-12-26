@@ -140,9 +140,9 @@ internal class Program
 
         var totalElapsed = compilationStopwatch.Elapsed + optimizationStopwatch.Elapsed + luauStopwatch.Elapsed;
         var totalMemory =
-            (compilationMemoryAfter - compilationMemoryBefore) +
-            (optimizationMemoryAfter - optimizationMemoryBefore) +
-            (luauMemoryAfter - luauMemoryBefore);
+            (compilationMemoryAfter - compilationMemoryBefore)
+            + (optimizationMemoryAfter - optimizationMemoryBefore)
+            + (luauMemoryAfter - luauMemoryBefore);
 
         string output = decompile && minify
             ? emittedLuau
@@ -202,8 +202,11 @@ internal class Program
         return 0;
     }
 
-    private static void WriteUsage() =>
-        Console.Error.WriteLine("usage: hydronium <input.luau> [-d|--decompile] [-b|--blocks] [-m|--minify] [-o <output>]");
+    private static void WriteUsage()
+    {
+        Console.Error.WriteLine(
+            "usage: hydronium <input.luau> [-d|--decompile] [-b|--blocks] [-m|--minify] [-o <output>]");
+    }
 
     // One line, kept short: this is what a reader of the emitted file sees first.
     private static string FormatStats(
@@ -217,9 +220,13 @@ internal class Program
         double blocksPercentage,
         long memory)
     {
-        static string FormatDelta(int from, int to, double percentage) =>
-            $"{from.ToString(CultureInfo.InvariantCulture)} -> {to.ToString(CultureInfo.InvariantCulture)}"
-            + (percentage == 0 ? string.Empty : $" ({percentage.ToString("+0.##;-0.##", CultureInfo.InvariantCulture)}%)");
+        static string FormatDelta(int from, int to, double percentage)
+        {
+            return $"{from.ToString(CultureInfo.InvariantCulture)} -> {to.ToString(CultureInfo.InvariantCulture)}"
+                + (percentage == 0
+                    ? string.Empty
+                    : $" ({percentage.ToString("+0.##;-0.##", CultureInfo.InvariantCulture)}%)");
+        }
 
         return string.Join(
             ", ",
@@ -266,12 +273,14 @@ internal class Program
         return ir.GetAllBlocks().Count();
     }
 
-    private static string FormatBytes(long bytes) =>
-        bytes < 1024
+    private static string FormatBytes(long bytes)
+    {
+        return bytes < 1024
             ? $"{bytes.ToString(CultureInfo.InvariantCulture)} B"
             : bytes < 1024 * 1024
                 ? string.Create(CultureInfo.InvariantCulture, $"{bytes / 1024.0:F2} KB")
                 : string.Create(CultureInfo.InvariantCulture, $"{bytes / (1024.0 * 1024.0):F2} MB");
+    }
 
     private static string FormatTimeSpan(TimeSpan span)
     {

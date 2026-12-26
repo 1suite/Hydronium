@@ -3,8 +3,25 @@
 Source text is parsed by [Loretta](https://github.com/microsoft/Loretta), Microsoft's Lua/Luau parser, configured for Luau:
 
 ```csharp
-LuaParseOptions parseOptions = LuauFrontend.ParseOptions;
-SyntaxTree syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
+using System.Linq;
+
+using Hydronium.Core;
+using Hydronium.Core.Exceptions;
+
+using Loretta.CodeAnalysis;
+using Loretta.CodeAnalysis.Lua;
+
+const string source = "return 5i";
+
+var parseOptions = LuauFrontend.ParseOptions;
+var syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
+
+Diagnostic[] diagnostics = [.. syntaxTree.GetDiagnostics()];
+
+if (diagnostics.Any(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+{
+    throw new InvalidSourceException("Loretta reported a parsing error.", diagnostics);
+}
 ```
 
 `LuauFrontend.ParseOptions` is the `LuaSyntaxOptions.Luau` preset (plus the integer suffixes described below), so it accepts the full Luau syntax: generalized iteration (`for k, v in t do`), compound assignments (`+=`, `..=`), if-expressions, string interpolation (backticks), type annotations, and so on.
@@ -17,10 +34,10 @@ Integer literals with the `i` suffix (for example `5i`, which the emitter produc
 
 ## From tree to IR
 
-Lowering consumes the compilation unit root:
+Continuing with the validated `syntaxTree` above, lowering consumes the compilation unit root:
 
 ```csharp
-LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+_ = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
 ```
 
 The next page describes what `Lower` does with it.

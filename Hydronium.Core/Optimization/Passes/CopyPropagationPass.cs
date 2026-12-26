@@ -20,6 +20,7 @@ public class CopyPropagationPass : IMutationPass
         var dominators = new DominatorAnalysis(closure);
 
         bool anyChanged;
+
         do
         {
             anyChanged = false;
@@ -49,7 +50,10 @@ public class CopyPropagationPass : IMutationPass
         return changed;
     }
 
-    private static bool OptimizeAssignment(DominatorAnalysis dominators, BasicBlock block, SetLocalInstruction setLocalInstruction)
+    private static bool OptimizeAssignment(
+        DominatorAnalysis dominators,
+        BasicBlock block,
+        SetLocalInstruction setLocalInstruction)
     {
         var source = setLocalInstruction.Source;
         var destination = setLocalInstruction.Destination;
@@ -67,18 +71,21 @@ public class CopyPropagationPass : IMutationPass
 
 
         var sourceDefinitionBlock = source.GetWriteLocation()?.Parent;
+
         if (sourceDefinitionBlock is null)
         {
             return false;
         }
 
         var readLocations = destination.GetReadLocations().ToArray();
+
         if (readLocations.Length == 0)
         {
             return false;
         }
 
         var propagatable = new List<Instruction>();
+
         foreach (var readInstruction in readLocations)
         {
             // Phi candidates read along a specific predecessor edge

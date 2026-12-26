@@ -29,12 +29,14 @@ public sealed class SelfCopyEliminationPass : IMutationPass
             // block compacts lazily on the next read of Instructions.
             foreach (var instruction in block.Instructions.ToArray())
             {
-                if (instruction is SetLocalInstruction setLocal
-                    && setLocal.Source == setLocal.Destination)
+                if (instruction is not SetLocalInstruction copy
+                    || copy.Source != copy.Destination)
                 {
-                    block.RemoveInstruction(setLocal);
-                    changed = true;
+                    continue;
                 }
+
+                block.RemoveInstruction(copy);
+                changed = true;
             }
         }
 
@@ -58,16 +60,29 @@ Conventions to follow (see [the pipeline page](../internals/optimization/index.m
 
 ## 2. Register the pass on an `OptimizationPipeline` you create
 
-In your application, [lower the source to `ir`](compile-snippet.md#3-lower-to-ssa-ir), then add your pass to the pipeline before calling `Run`:
+In `Program.cs`, [lower the source to `ir`](compile-snippet.md#3-lower-to-ssa-ir), then choose one of the two pipelines below:
 
 ```csharp
 using Hydronium.Core;
 using Hydronium.Core.Optimization;
 using Hydronium.Core.Optimization.Passes;
 
+using Loretta.CodeAnalysis.Lua;
+
+const string source = "return 1 + 2";
+
+var syntaxTree = LuaSyntaxTree.ParseText(source, LuauFrontend.ParseOptions);
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+```
+
+To run your pass after constant folding, add both passes in that order:
+
+```csharp
 var pipeline = new OptimizationPipeline();
-pipeline.Passes.Add(new ConstantFoldingPass());       // built-in passes are fine to mix in
-pipeline.Passes.Add(new SelfCopyEliminationPass());    // your pass, in the order you want
+
+pipeline.Passes.Add(new ConstantFoldingPass());
+pipeline.Passes.Add(new SelfCopyEliminationPass());
+
 pipeline.Run(ir);
 ```
 
@@ -75,7 +90,8 @@ Or start from the standard set and insert yours at the right position:
 
 ```csharp
 var pipeline = OptimizationPipeline.CreateDefault();
-pipeline.Passes.Insert(0, new SelfCopyEliminationPass()); // before the built-in passes
+pipeline.Passes.Insert(0, new SelfCopyEliminationPass());
+
 pipeline.Run(ir);
 ```
 
@@ -102,6 +118,7 @@ Create `SelfCopyEliminationPassTests.cs` there. Build the self-copy explicitly: 
 ```csharp
 using Hydronium.Core;
 using Hydronium.Core.Ssa;
+
 using Xunit;
 
 public class SelfCopyEliminationPassTests
@@ -109,16 +126,19 @@ public class SelfCopyEliminationPassTests
     [Fact]
     public void RemovesSelfCopyAndReachesFixpoint()
     {
-        var closure = new Closure(0, false, null);
+        var closure = new Closure(argumentCount: 0, variadicArgumentPresent: false, parent: null);
         var block = closure.AssociatedBlock;
         var value = block.CreateVariable("x");
+
         var copy = block.InstructionEmitter.SetLocal(value, value);
-        var exit = block.InstructionEmitter.Return([], false);
+        var exit = block.InstructionEmitter.Return([], usesVariadic: false);
         var pass = new SelfCopyEliminationPass();
 
         Assert.Contains(copy, block.Instructions);
+
         Assert.True(pass.Run(closure));
         Assert.Same(exit, Assert.Single(block.Instructions));
+
         Assert.False(pass.Run(closure));
         SsaVerifier.Verify(closure, "after self-copy removal");
     }

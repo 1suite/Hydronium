@@ -86,7 +86,9 @@ public class Analysis_ExecutionCostModelTests : TestBase
         var guarded = ir.RootClosure.Blocks.Where(block => !cost.GetBlockCost(block).AlwaysExecuted).ToList();
 
         Assert.NotEmpty(guarded);
-        Assert.All(guarded, block => Assert.Equal(CostWeights.Default.GuardedWeight, cost.GetBlockCost(block).Frequency));
+        Assert.All(
+            guarded,
+            block => Assert.Equal(CostWeights.Default.GuardedWeight, cost.GetBlockCost(block).Frequency));
         Assert.Equal(1, cost.GetBlockCost(ir.RootClosure.AssociatedBlock).Frequency);
     }
 
@@ -104,7 +106,8 @@ public class Analysis_ExecutionCostModelTests : TestBase
         ");
 
         var cost = new AnalysisContext(ir).Cost;
-        var bodyBlocks = ir.RootClosure.Blocks.Where(block => cost.GetBlockCost(block).NestingDepth is 1 && !ReferenceEquals(block, ir.RootClosure.AssociatedBlock));
+        var bodyBlocks = ir.RootClosure.Blocks.Where(
+            block => cost.GetBlockCost(block).NestingDepth is 1 && !ReferenceEquals(block, ir.RootClosure.AssociatedBlock));
 
         Assert.All(bodyBlocks, block => Assert.Equal(0, cost.GetBlockCost(block).Value));
     }

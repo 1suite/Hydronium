@@ -64,7 +64,10 @@ public abstract class IWriter
             || (char.IsAsciiDigit(left) && right == '.');
     }
 
-    private static bool IsWordChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
+    private static bool IsWordChar(char c)
+    {
+        return char.IsAsciiLetterOrDigit(c) || c == '_';
+    }
 
     // Joins two texts with an operator, keeping a space only where dropping it would
     // merge the tokens (`a - -b` is not `a--b`).
@@ -75,8 +78,10 @@ public abstract class IWriter
     /// <param name="operatorText">The operator's text.</param>
     /// <param name="right">The right operand.</param>
     /// <returns>The operator expression.</returns>
-    protected string Operate(string left, string operatorText, string right) =>
-        Minify ? Join(Join(left, operatorText), right) : $"{left} {operatorText} {right}";
+    protected string Operate(string left, string operatorText, string right)
+    {
+        return Minify ? Join(Join(left, operatorText), right) : $"{left} {operatorText} {right}";
+    }
 
     /// <summary>
     /// Joins two texts with no separator unless the tokens would merge.
@@ -84,10 +89,12 @@ public abstract class IWriter
     /// <param name="left">The left text.</param>
     /// <param name="right">The right text.</param>
     /// <returns>The joined text.</returns>
-    protected static string Join(string left, string right) =>
-        left.Length > 0 && right.Length > 0 && NeedsSeparator(left[^1], right[0])
+    protected static string Join(string left, string right)
+    {
+        return left.Length > 0 && right.Length > 0 && NeedsSeparator(left[^1], right[0])
             ? $"{left} {right}"
             : left + right;
+    }
 
     // Literal helpers
     /// <summary>
@@ -95,7 +102,12 @@ public abstract class IWriter
     /// </summary>
     /// <param name="value">The value to format.</param>
     /// <returns>The literal text.</returns>
-    public static string Integer(long value) => value < 0 ? $"({value.ToString(System.Globalization.CultureInfo.InvariantCulture)}i)" : value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "i";
+    public static string Integer(long value)
+    {
+        return value < 0
+            ? $"({value.ToString(System.Globalization.CultureInfo.InvariantCulture)}i)"
+            : value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "i";
+    }
 
     /// <summary>
     /// Formats a double literal, writing special values as (0/0), (1/0), (-1/0).
@@ -129,14 +141,20 @@ public abstract class IWriter
     /// </summary>
     /// <param name="value">The value to format.</param>
     /// <returns>The text "true" or "false".</returns>
-    public static string Bool(bool value) => value ? "true" : "false";
+    public static string Bool(bool value)
+    {
+        return value ? "true" : "false";
+    }
 
     /// <summary>
     /// Wraps a string in double quotes after escaping it.
     /// </summary>
     /// <param name="value">The raw string.</param>
     /// <returns>The quoted literal.</returns>
-    public static string Quote(string value) => string.Concat("\"", Escape(value), "\"");
+    public static string Quote(string value)
+    {
+        return string.Concat("\"", Escape(value), "\"");
+    }
 
     /// <summary>
     /// Escapes a string for use inside a quoted literal.
@@ -146,6 +164,7 @@ public abstract class IWriter
     public static string Escape(string value)
     {
         int i = 0;
+
         while (i < value.Length && !NeedsEscape(value[i]))
         {
             i++;
@@ -162,13 +181,19 @@ public abstract class IWriter
         for (; i < value.Length; i++)
         {
             char c = value[i];
+
             switch (c)
             {
                 case '\\': sb.Append("\\\\"); break;
+
                 case '"': sb.Append("\\\""); break;
+
                 case '\n': sb.Append("\\n"); break;
+
                 case '\r': sb.Append("\\r"); break;
+
                 case '\t': sb.Append("\\t"); break;
+
                 default:
                     if (NeedsEscape(c))
                     {
@@ -178,6 +203,7 @@ public abstract class IWriter
                     {
                         sb.Append(c);
                     }
+
                     break;
             }
         }
@@ -193,7 +219,10 @@ public abstract class IWriter
         /// <summary>
         /// Runs the action.
         /// </summary>
-        public void Dispose() => action();
+        public void Dispose()
+        {
+            action();
+        }
     }
 
     /// <summary>
@@ -260,7 +289,10 @@ public abstract class IWriter
     /// </summary>
     /// <param name="s">The text to write.</param>
     /// <returns>This writer, for chaining.</returns>
-    public IWriter WriteLine(string s) => Write(s).WriteLine();
+    public IWriter WriteLine(string s)
+    {
+        return Write(s).WriteLine();
+    }
 
     /// <summary>
     /// Writes items separated by a separator.
@@ -272,6 +304,7 @@ public abstract class IWriter
     public IWriter WriteList<T>(IEnumerable<T> items, Action<T> write, string separator = ", ")
     {
         bool first = true;
+
         foreach (var item in items)
         {
             if (!first)
@@ -307,7 +340,10 @@ public abstract class IWriter
     }
 
     /// <inheritdoc/>
-    public override string ToString() => Minify ? Compact() : _sb.ToString();
+    public override string ToString()
+    {
+        return Minify ? Compact() : _sb.ToString();
+    }
 
     // Joins the written lines into one, dropping indentation and the line ends and
     // putting a separator back only where two tokens would otherwise merge. Nothing
@@ -346,18 +382,21 @@ public abstract class IWriter
     protected bool TryDropLastLine(string text)
     {
         int end = _sb.Length;
+
         while (end > 0 && _sb[end - 1] is '\n' or '\r')
         {
             end--;
         }
 
         int start = end;
+
         while (start > 0 && _sb[start - 1] != '\n')
         {
             start--;
         }
 
         int content = start;
+
         while (content < end && _sb[content] is ' ' or '\t')
         {
             content++;
@@ -427,7 +466,11 @@ public abstract class IWriter
     /// <param name="blocks">The blocks to emit, in order.</param>
     /// <param name="destination">The variable the closure value is assigned to, if any.</param>
     /// <returns>A scope that closes the function on dispose.</returns>
-    public abstract IDisposable WriteClosure(Closure closure, IReadOnlyList<BasicBlock> blocks, Variable? destination);
+    public abstract IDisposable WriteClosure(
+        Closure closure,
+        IReadOnlyList<BasicBlock> blocks,
+        Variable? destination);
+
     /// <summary>
     /// Writes one basic block.
     /// </summary>
@@ -568,7 +611,12 @@ public abstract class IWriter
     /// <param name="destinations">The variables receiving the results.</param>
     /// <param name="usesVariadic">Whether the variadic arguments are passed along.</param>
     /// <param name="setsVariadic">Whether the results fill the variadic slots.</param>
-    public abstract void WriteCall(Variable callee, IEnumerable<Variable> arguments, IEnumerable<Variable> destinations, bool usesVariadic, bool setsVariadic);
+    public abstract void WriteCall(
+        Variable callee,
+        IEnumerable<Variable> arguments,
+        IEnumerable<Variable> destinations,
+        bool usesVariadic,
+        bool setsVariadic);
 
     /// <summary>
     /// Writes a direct call to a built-in function.
@@ -578,7 +626,12 @@ public abstract class IWriter
     /// <param name="destinations">The variables receiving the results.</param>
     /// <param name="usesVariadic">Whether the variadic arguments are passed along.</param>
     /// <param name="setsVariadic">Whether the results fill the variadic slots.</param>
-    public abstract void WriteFastCall(BuiltIn builtIn, IEnumerable<Variable> arguments, IEnumerable<Variable> destinations, bool usesVariadic, bool setsVariadic);
+    public abstract void WriteFastCall(
+        BuiltIn builtIn,
+        IEnumerable<Variable> arguments,
+        IEnumerable<Variable> destinations,
+        bool usesVariadic,
+        bool setsVariadic);
 
     /// <summary>
     /// Writes a method call callee:method(arguments).
@@ -589,7 +642,13 @@ public abstract class IWriter
     /// <param name="destinations">The variables receiving the results.</param>
     /// <param name="usesVariadic">Whether the variadic arguments are passed along.</param>
     /// <param name="setsVariadic">Whether the results fill the variadic slots.</param>
-    public abstract void WriteNameCall(Variable callee, string method, IEnumerable<Variable> arguments, IEnumerable<Variable> destinations, bool usesVariadic, bool setsVariadic);
+    public abstract void WriteNameCall(
+        Variable callee,
+        string method,
+        IEnumerable<Variable> arguments,
+        IEnumerable<Variable> destinations,
+        bool usesVariadic,
+        bool setsVariadic);
 
     /// <summary>
     /// Writes destination = an argument by index.
@@ -641,7 +700,13 @@ public abstract class IWriter
     /// <param name="loopVariables">The variables bound per iteration.</param>
     /// <param name="body">The loop body block.</param>
     /// <param name="exit">The exit block.</param>
-    public abstract void WriteGenericForLoop(Variable iterator, Variable state, Variable control, IEnumerable<Variable> loopVariables, BasicBlock body, BasicBlock exit);
+    public abstract void WriteGenericForLoop(
+        Variable iterator,
+        Variable state,
+        Variable control,
+        IEnumerable<Variable> loopVariables,
+        BasicBlock body,
+        BasicBlock exit);
 
     /// <summary>
     /// Writes a numeric-for loop.
@@ -651,7 +716,12 @@ public abstract class IWriter
     /// <param name="step">The step variable.</param>
     /// <param name="body">The loop body block.</param>
     /// <param name="exit">The exit block.</param>
-    public abstract void WriteNumericForLoop(Variable counter, Variable limit, Variable step, BasicBlock body, BasicBlock exit);
+    public abstract void WriteNumericForLoop(
+        Variable counter,
+        Variable limit,
+        Variable step,
+        BasicBlock body,
+        BasicBlock exit);
 
 
     /// <summary>
@@ -659,7 +729,10 @@ public abstract class IWriter
     /// </summary>
     /// <param name="instruction">The instruction that has no writer.</param>
     /// <returns>This writer, for chaining.</returns>
-    public IWriter WriteUnknown(Instruction instruction) => WriteLine($"--; Unhandled instruction '{instruction.GetType().Name}'");
+    public IWriter WriteUnknown(Instruction instruction)
+    {
+        return WriteLine($"--; Unhandled instruction '{instruction.GetType().Name}'");
+    }
 
     // Internals
 
@@ -667,7 +740,10 @@ public abstract class IWriter
     // holds however the source is encoded on its way to disk: a raw character in 0x7f..0xff would be
     // written as two UTF-8 bytes instead of one. Characters above 0xff are text, and re-encoding them
     // reproduces their bytes, so they stay as they are.
-    private static bool NeedsEscape(char c) => c is '\\' or '"' or < ' ' || c is >= '\u007f' and <= '\u00ff';
+    private static bool NeedsEscape(char c)
+    {
+        return c is '\\' or '"' or < ' ' || c is >= '\u007f' and <= '\u00ff';
+    }
 
     private void BeginLine()
     {
@@ -686,7 +762,10 @@ public abstract class IWriter
 
     private sealed class Scope(IWriter w) : IDisposable
     {
-        public void Dispose() => w._indent--;
+        public void Dispose()
+        {
+            w._indent--;
+        }
     }
 
 }

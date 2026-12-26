@@ -16,8 +16,10 @@ namespace Hydronium.Tests.LuauFrontend;
 /// preserve which operand was selected.
 public class LuauFrontend_ShortCircuitTests : TestBase
 {
-    private static List<Instruction> AllInstructions(LuauIR ir) =>
-        [.. ir.GetAllClosures().SelectMany(closure => closure.GetAllInstructions())];
+    private static List<Instruction> AllInstructions(LuauIR ir)
+    {
+        return [.. ir.GetAllClosures().SelectMany(closure => closure.GetAllInstructions())];
+    }
 
     private static void VerifyAll(LuauIR ir)
     {
@@ -27,8 +29,10 @@ public class LuauFrontend_ShortCircuitTests : TestBase
         }
     }
 
-    private static string EmitOptimized(string source) =>
-        new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    private static string EmitOptimized(string source)
+    {
+        return new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    }
 
     private static void AssertValidLuau(string emitted)
     {
@@ -99,6 +103,7 @@ public class LuauFrontend_ShortCircuitTests : TestBase
 
         // The RHS call lives in the truthy arm only, so a falsy LHS never runs it.
         var rhsCall = calls.Single(call => call.Parent != jump.Parent);
+
         Assert.Equal(jump.TruthyTarget, rhsCall.Parent);
 
         VerifyAll(ir);
@@ -118,6 +123,7 @@ public class LuauFrontend_ShortCircuitTests : TestBase
 
         // The RHS call lives in the falsy arm only, so a truthy LHS never runs it.
         var rhsCall = calls.Single(call => call.Parent != jump.Parent);
+
         Assert.Equal(jump.FalsyTarget, rhsCall.Parent);
 
         VerifyAll(ir);
@@ -137,7 +143,10 @@ public class LuauFrontend_ShortCircuitTests : TestBase
 
         // Reading y happens only in the truthy arm of the `and` jump.
         var yRead = instructions.Single(i => i is GetGlobalInstruction getGlobal && getGlobal.Global == "y");
-        Assert.Contains(instructions.Where(i => i is JumpIfInstruction), jump => ((JumpIfInstruction)jump).TruthyTarget == yRead.Parent);
+
+        Assert.Contains(
+            instructions.Where(i => i is JumpIfInstruction),
+            jump => ((JumpIfInstruction)jump).TruthyTarget == yRead.Parent);
 
         VerifyAll(ir);
     }
@@ -151,7 +160,10 @@ public class LuauFrontend_ShortCircuitTests : TestBase
     {
         var ir = ParseAndLowerIr(source);
 
-        Assert.DoesNotContain(AllInstructions(ir), i => i is BinaryInstruction { Operator: Operator.And or Operator.Or });
+        Assert.DoesNotContain(
+            AllInstructions(ir),
+            i => i is BinaryInstruction { Operator: Operator.And or Operator.Or });
+
         VerifyAll(ir);
 
         var emitted = EmitOptimized(source);
@@ -166,7 +178,10 @@ public class LuauFrontend_ShortCircuitTests : TestBase
     {
         var ir = ParseAndLowerIr(source);
 
-        Assert.DoesNotContain(AllInstructions(ir), i => i is BinaryInstruction { Operator: Operator.And or Operator.Or });
+        Assert.DoesNotContain(
+            AllInstructions(ir),
+            i => i is BinaryInstruction { Operator: Operator.And or Operator.Or });
+
         VerifyAll(ir);
 
         AssertValidLuau(EmitOptimized(source));
@@ -179,6 +194,7 @@ public class LuauFrontend_ShortCircuitTests : TestBase
         var ir = ParseAndLowerIr(source);
 
         Assert.DoesNotContain(AllInstructions(ir), i => i is BinaryInstruction { Operator: Operator.And });
+
         VerifyAll(ir);
 
         AssertValidLuau(EmitOptimized(source));
@@ -196,7 +212,10 @@ public class LuauFrontend_ShortCircuitTests : TestBase
         // which a short-circuit diamond has already terminated.
         var ir = ParseAndLowerIr(source);
 
-        Assert.DoesNotContain(AllInstructions(ir), i => i is BinaryInstruction { Operator: Operator.And or Operator.Or });
+        Assert.DoesNotContain(
+            AllInstructions(ir),
+            i => i is BinaryInstruction { Operator: Operator.And or Operator.Or });
+
         VerifyAll(ir);
 
         AssertValidLuau(EmitOptimized(source));
@@ -214,7 +233,10 @@ public class LuauFrontend_ShortCircuitTests : TestBase
 
         AssertValidLuau(emitted);
 
-        var tree = LuaSyntaxTree.ParseText(emitted, Core.LuauFrontend.ParseOptions).GetCompilationUnitRoot();
+        var tree = LuaSyntaxTree
+            .ParseText(emitted, Core.LuauFrontend.ParseOptions)
+            .GetCompilationUnitRoot();
+
         Assert.True(
             tree.DescendantNodes().OfType<IfStatementSyntax>().Any(),
             "the selected operand must still depend on x, so the conditional must survive emission");

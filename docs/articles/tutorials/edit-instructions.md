@@ -2,10 +2,24 @@
 
 Optimization passes are just code that edits instructions, so this tutorial shows the IR mutation toolkit directly: walk the IR, replace an instruction in place, and keep the bookkeeping consistent. The example doubles every numeric literal in a program.
 
-Start from a lowered IR (see [Compile and optimize a snippet](compile-snippet.md)):
+Start from a lowered IR (see [Compile and optimize a snippet](compile-snippet.md)). Put the following steps in `Program.cs`:
 
 ```csharp
-LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+using System;
+using System.Diagnostics;
+
+using Hydronium.Core;
+using Hydronium.Core.Instructions;
+using Hydronium.Core.Ssa;
+using Hydronium.Emitters.Luau;
+
+using Loretta.CodeAnalysis;
+using Loretta.CodeAnalysis.Lua;
+
+const string source = "return 1 + 2";
+
+var syntaxTree = LuaSyntaxTree.ParseText(source, LuauFrontend.ParseOptions);
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
 ```
 
 ## 1. Walk the IR
@@ -14,30 +28,38 @@ LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
 
 ```csharp
 foreach (var closure in ir.GetAllClosures())
-foreach (var block in closure.Blocks)
-foreach (var instruction in block.Instructions)
 {
-    // ...
+    foreach (var block in closure.Blocks)
+    {
+        foreach (var instruction in block.Instructions)
+        {
+            Debug.WriteLine(instruction.GetType().Name);
+        }
+    }
 }
 ```
 
 ## 2. Replace an instruction in place
 
-Never mutate an instruction's fields directly. To swap one instruction for another, use `PatchInstruction` (in-place replacement in the owning block) plus `ReplaceWriteLocation` on the destination, then drop the old definition if nothing reads it anymore:
+`ir.GetAllBlocks()` walks the blocks across all closures. Never mutate an instruction's fields directly. To swap one instruction for another, use `PatchInstruction` (in-place replacement in the owning block) plus `ReplaceWriteLocation` on the destination, then drop the old definition if nothing reads it anymore:
 
 ```csharp
-foreach (var closure in ir.GetAllClosures())
-foreach (var block in closure.Blocks)
+foreach (var block in ir.GetAllBlocks())
 {
-    // Snapshot: we mutate while iterating, and reading Instructions again
-    // would compact the list mid-loop.
-    foreach (var instruction in block.Instructions)
+    // PatchInstruction modifies the live list, so iterate a snapshot.
+    foreach (var instruction in block.Instructions.ToArray())
     {
         if (instruction is not LoadNumberInstruction load || load.Value == 0)
+        {
             continue;
+        }
 
-        var replacement = new LoadNumberInstruction(load.Value * 2, load.Destination, block);
-        load.Destination.ReplaceWriteLocation(replacement);
+        var replacement = new LoadNumberInstruction(
+            load.Value * 2,
+            load.Destination,
+            block);
+
+        _ = load.Destination.ReplaceWriteLocation(replacement);
         block.PatchInstruction(load, replacement);
         block.RemoveInstructionIfUnused(load);
     }
@@ -63,13 +85,13 @@ Read locations are maintained by the instruction types themselves: `PatchOperand
 After mutating, check SSA invariants and emit:
 
 ```csharp
-using Hydronium.Core.Ssa;
-using Hydronium.Emitters.Luau;
-
 foreach (var closure in ir.GetAllClosures())
+{
     SsaVerifier.Verify(closure, "after manual edits");
+}
 
-string luau = new LuauEmitter().Emit(ir.RootClosure); // destructive: emit last
+string luau = new LuauEmitter().Emit(ir.RootClosure);
+Console.WriteLine(luau);
 ```
 
 `SsaVerifier.Verify` throws `SsaVerificationException` listing every violation (double definitions, stale write locations, uses without dominating definitions, phi/edge mismatches). Run it after any manual edit; it is the fastest way to catch bookkeeping mistakes. Remember `LuauEmitter.Emit` destructs SSA, so all edits must happen before emission.

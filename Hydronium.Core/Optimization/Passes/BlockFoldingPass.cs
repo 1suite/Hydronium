@@ -39,12 +39,14 @@ public class BlockFoldingPass : IMutationPass
                         changed = true;
                         break; // restart with fresh block list
                     }
+
                     continue;
                 }
 
                 if (block.Predecessors.Count == 1 && block != closure.AssociatedBlock)
                 {
                     var predecessor = block.Predecessors.Single();
+
                     if (predecessor.Terminator is JumpInstruction predecessorTerminator
                         && predecessorTerminator.Target == block)
                     {
@@ -67,7 +69,11 @@ public class BlockFoldingPass : IMutationPass
         return changed;
     }
 
-    private static bool InlineBlock(Closure closure, BasicBlock block, JumpInstruction jumpInstruction, BasicBlock predecessor)
+    private static bool InlineBlock(
+        Closure closure,
+        BasicBlock block,
+        JumpInstruction jumpInstruction,
+        BasicBlock predecessor)
     {
         if (block == predecessor)
         {
@@ -129,6 +135,7 @@ public class BlockFoldingPass : IMutationPass
         block.SpliceInstructions(predecessor);
 
         predecessor.Successors.Remove(block);
+
         foreach (var successor in block.Successors)
         {
             successor.Predecessors.Remove(block);
@@ -213,6 +220,7 @@ public class BlockFoldingPass : IMutationPass
         foreach (var phi in targetPhis)
         {
             var viaBlock = phi.Candidates.FirstOrDefault(c => c.Predecessor == block);
+
             if (viaBlock is null)
             {
                 continue;
@@ -269,16 +277,19 @@ public class BlockFoldingPass : IMutationPass
             else if (predecessor.Terminator is JumpIfInstruction ji)
             {
                 if (ji.TruthyTarget == block) { ji.TruthyTarget = target; }
+
                 if (ji.FalsyTarget == block) { ji.FalsyTarget = target; }
             }
             else if (predecessor.Terminator is GenericForLoopInstruction gf)
             {
                 if (gf.Body == block) { gf.Body = target; }
+
                 if (gf.Exit == block) { gf.Exit = target; }
             }
             else if (predecessor.Terminator is NumericForLoopInstruction nf)
             {
                 if (nf.Body == block) { nf.Body = target; }
+
                 if (nf.Exit == block) { nf.Exit = target; }
             }
         }
@@ -289,14 +300,20 @@ public class BlockFoldingPass : IMutationPass
         return true;
     }
 
-    private static Variable ValueAlongEdge(Dictionary<Variable, PhiInstruction> trampolinePhis, Variable value, BasicBlock predecessor)
+    private static Variable ValueAlongEdge(
+        Dictionary<Variable, PhiInstruction> trampolinePhis,
+        Variable value,
+        BasicBlock predecessor)
     {
         return trampolinePhis.TryGetValue(value, out var phi)
             ? phi.Candidates.First(c => c.Predecessor == predecessor).Value
             : value;
     }
 
-    private static bool IsUsedOutsideTargetPhis(PhiInstruction trampolinePhi, BasicBlock block, BasicBlock target)
+    private static bool IsUsedOutsideTargetPhis(
+        PhiInstruction trampolinePhi,
+        BasicBlock block,
+        BasicBlock target)
     {
         var destination = trampolinePhi.Destination;
 

@@ -8,7 +8,10 @@ namespace Hydronium.Tests.Emitters;
 /// <see cref="LuauEmitter_ControlFlowTests"/> only see the shape of it.
 public class LuauEmitter_GoldenTests : TestBase
 {
-    private static string Emit(string source) => new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    private static string Emit(string source)
+    {
+        return new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    }
 
     private static void AssertEmits(string source, string expected)
     {

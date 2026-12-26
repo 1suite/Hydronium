@@ -21,7 +21,10 @@ public sealed record LuauText(string Value) : LuauExpressionPart;
 /// <summary>
 /// A variable printed where an operator of a given precedence stands; decides parenthesization.
 /// </summary>
-public sealed record LuauValue(Variable Variable, int MinimumPrecedence, bool RequirePrefix) : LuauExpressionPart;
+public sealed record LuauValue(
+    Variable Variable,
+    int MinimumPrecedence,
+    bool RequirePrefix) : LuauExpressionPart;
 
 // A captured local, printed by its name: the writer owns the name and the
 // declaration that puts it in scope of the closures reading it.
@@ -63,7 +66,10 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
     /// </summary>
     /// <param name="text">The literal text.</param>
     /// <returns>The expression.</returns>
-    public static LuauExpression Atom(string text) => new([new LuauText(text)], LuauWriter.AtomPrecedence, IsPrefix: false);
+    public static LuauExpression Atom(string text)
+    {
+        return new([new LuauText(text)], LuauWriter.AtomPrecedence, IsPrefix: false);
+    }
 
     // A name, a call or an index expression: usable anywhere.
     /// <summary>
@@ -71,7 +77,10 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
     /// </summary>
     /// <param name="text">The reference text.</param>
     /// <returns>The expression.</returns>
-    public static LuauExpression Reference(string text) => new([new LuauText(text)], LuauWriter.AtomPrecedence, IsPrefix: true);
+    public static LuauExpression Reference(string text)
+    {
+        return new([new LuauText(text)], LuauWriter.AtomPrecedence, IsPrefix: true);
+    }
 
     // A table constructor, which is an atom but not a prefix expression.
     /// <summary>
@@ -79,8 +88,10 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
     /// </summary>
     /// <param name="entries">The entries of the constructor.</param>
     /// <returns>The expression.</returns>
-    public static LuauExpression Literal(IReadOnlyList<LuauTableEntry> entries) =>
-        new([new LuauLiteral(entries)], LuauWriter.AtomPrecedence, IsPrefix: false);
+    public static LuauExpression Literal(IReadOnlyList<LuauTableEntry> entries)
+    {
+        return new([new LuauLiteral(entries)], LuauWriter.AtomPrecedence, IsPrefix: false);
+    }
 
     // A read of a captured local, which is a name and therefore a prefix expression.
     /// <summary>
@@ -88,8 +99,10 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
     /// </summary>
     /// <param name="cell">The cell to read.</param>
     /// <returns>The expression.</returns>
-    public static LuauExpression Cell(Cell cell) =>
-        new([new LuauCell(cell)], LuauWriter.AtomPrecedence, IsPrefix: true);
+    public static LuauExpression Cell(Cell cell)
+    {
+        return new([new LuauCell(cell)], LuauWriter.AtomPrecedence, IsPrefix: true);
+    }
 
     // A read of a parameter, which is a name and therefore a prefix expression.
     /// <summary>
@@ -97,14 +110,19 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
     /// </summary>
     /// <param name="index">The parameter's index.</param>
     /// <returns>The expression.</returns>
-    public static LuauExpression Parameter(int index) =>
-        new([new LuauParameter(index)], LuauWriter.AtomPrecedence, IsPrefix: true);
+    public static LuauExpression Parameter(int index)
+    {
+        return new([new LuauParameter(index)], LuauWriter.AtomPrecedence, IsPrefix: true);
+    }
 
     /// <summary>
     /// Collects every variable this expression reads.
     /// </summary>
     /// <returns>The operand variables.</returns>
-    public IEnumerable<Variable> GetOperands() => Parts.SelectMany(GetOperands);
+    public IEnumerable<Variable> GetOperands()
+    {
+        return Parts.SelectMany(GetOperands);
+    }
 
     private static IEnumerable<Variable> GetOperands(LuauExpressionPart part)
     {
@@ -112,6 +130,7 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
         {
             case LuauValue value:
                 return [value.Variable];
+
             case LuauLiteral literal:
                 var operands = new List<Variable>();
 
@@ -126,10 +145,12 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
                 }
 
                 return operands;
+
             case LuauFoldedCall foldedCall:
                 return foldedCall.Call.Callee is { } callee
                     ? [callee, .. foldedCall.Call.Arguments]
                     : foldedCall.Call.Arguments;
+
             default:
                 return [];
         }
@@ -142,7 +163,11 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
 /// <summary>
 /// A call, possibly moved into a generic-for header.
 /// </summary>
-public sealed record LuauCall(string? BuiltIn, string? Method, Variable? Callee, IReadOnlyList<Variable> Arguments);
+public sealed record LuauCall(
+    string? BuiltIn,
+    string? Method,
+    Variable? Callee,
+    IReadOnlyList<Variable> Arguments);
 
 // One entry of a table literal. A null key appends the value at the next array
 // index, which is the `{ 1, 2, 3 }` form, and `Name` is the field name of a string

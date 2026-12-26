@@ -47,7 +47,8 @@ The solution (`Hydronium.slnx`) contains five projects:
 ### CLI
 
 ```
-dotnet run --project Hydronium.CLI -- <input.luau> [-d|--decompile] [-b|--blocks] [-m|--minify] [-o <output>]
+dotnet run --project Hydronium.CLI -- <input.luau>
+    [-d|--decompile] [-b|--blocks] [-m|--minify] [-o <output>]
 ```
 
 - `-d`, `--decompile`: emit only the Luau output, with a one-line stats header.
@@ -57,23 +58,44 @@ dotnet run --project Hydronium.CLI -- <input.luau> [-d|--decompile] [-b|--blocks
 
 ### Programmatic
 
+In a .NET 10 console project with `Hydronium.Core` and `Hydronium.Emitters` installed:
+
 ```csharp
+using System;
+using System.IO;
+
 using Hydronium.Core;
 using Hydronium.Core.Optimization;
 using Hydronium.Emitters.IR;
 using Hydronium.Emitters.Luau;
+
+using Loretta.CodeAnalysis;
 using Loretta.CodeAnalysis.Lua;
 
-LuaParseOptions parseOptions = LuauFrontend.ParseOptions;
+const string source = "return 1 + 2";
+
+var parseOptions = LuauFrontend.ParseOptions;
 var syntaxTree = LuaSyntaxTree.ParseText(source, parseOptions);
 
-LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+foreach (var diagnostic in syntaxTree.GetDiagnostics())
+{
+    if (diagnostic.Severity == DiagnosticSeverity.Error)
+    {
+        throw new InvalidDataException(diagnostic.ToString());
+    }
+}
+
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
 
 var pipeline = OptimizationPipeline.CreateDefault();
 pipeline.Run(ir);
 
-string dump = new PseudoEmitter().Emit(ir.RootClosure); // read-only IR preview
-string luau = new LuauEmitter().Emit(ir.RootClosure);   // destructive: run once, last
+// Optional: keep the returned string to inspect the IR before emission.
+_ = new PseudoEmitter().Emit(ir.RootClosure);
+
+// Luau emission destroys SSA, so run it once, last.
+string luau = new LuauEmitter().Emit(ir.RootClosure);
+Console.WriteLine(luau);
 ```
 
 To customize optimization, build your own `OptimizationPipeline` and add the passes you want to `Passes`; each pass is an `IMutationPass` whose `Run(Closure)` returns whether it changed anything. `CreateDefault(shouldAggressivelyOptimize: true)` instead lets the passes drop work the language can still observe, such as a read of a table whose value nothing uses.
@@ -84,20 +106,20 @@ The documentation is hosted at **https://hydronium.obfuscator.fr**.
 
 The site sources live under `docs/` (`docfx.json`, `index.md`, `toc.yml`, `articles/`); only the logos stay at the repository root. To build it locally, generate the site from those articles plus the XML doc comments of the library projects:
 
-```
+```sh
 dotnet tool install --global docfx
 docfx docs/docfx.json
 ```
 
 The site is written to `docs/_site/`. Serve it locally with any static server, for example:
 
-```
+```sh
 python3 -m http.server 8080 --directory docs/_site
 ```
 
 then open http://localhost:8080/. Or build and serve the site with Docker (the build context is the repository root, so the API reference can be generated from the C# projects):
 
-```
+```sh
 docker build -f docs/Dockerfile -t hydronium-docs .
 docker run --rm -p 8080:8080 hydronium-docs
 ```
@@ -106,7 +128,7 @@ The articles are split by topic under `docs/articles/`: internals (pipeline, par
 
 ## Building and testing
 
-```
+```sh
 dotnet format
 dotnet build
 dotnet test

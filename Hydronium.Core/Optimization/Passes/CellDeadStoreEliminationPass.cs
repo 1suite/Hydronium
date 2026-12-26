@@ -40,6 +40,7 @@ public class CellDeadStoreEliminationPass : IMutationPass
                         block.RemoveInstruction(previousStore);
                         changed = true;
                     }
+
                     stores[store.Cell] = store;
                     break;
 

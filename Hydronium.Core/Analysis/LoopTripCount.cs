@@ -23,9 +23,11 @@ public static class LoopTripCount
             case LoadIntegerInstruction integer:
                 value = integer.Value;
                 return true;
+
             case LoadNumberInstruction number:
                 value = number.Value;
                 return true;
+
             default:
                 value = 0;
                 return false;
@@ -96,14 +98,18 @@ public static class LoopTripCount
     private static bool TryGetStart(NumericForLoopInstruction loop, out double start)
     {
         var header = loop.Parent;
-        var counterPhi = header.Instructions.OfType<PhiInstruction>().FirstOrDefault(phi => phi.Destination == loop.Counter);
+        var counterPhi = header.LiveInstructions
+            .OfType<PhiInstruction>()
+            .FirstOrDefault(phi => phi.Destination == loop.Counter);
 
         if (counterPhi is null)
         {
             return TryGetConstant(loop.Counter, out start);
         }
 
-        var initialCandidates = counterPhi.Candidates.Where(candidate => !header.CanReach(candidate.Predecessor)).ToList();
+        var initialCandidates = counterPhi.Candidates
+            .Where(candidate => !header.CanReach(candidate.Predecessor))
+            .ToList();
 
         if (initialCandidates.Count is not 1)
         {

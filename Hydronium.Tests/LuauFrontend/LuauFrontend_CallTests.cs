@@ -16,12 +16,14 @@ public class LuauFrontend_CallTests : TestBase
         );
 
         Assert.Equal(2, callInstruction.Arguments.Count);
+
         foreach (var argument in callInstruction.Arguments)
         {
             Assert.Contains(callInstruction, argument.GetReadLocations());
         }
 
         Assert.Equal(2, callInstruction.Destinations.Count);
+
         foreach (var destination in callInstruction.Destinations)
         {
             Assert.Same(callInstruction, destination.GetWriteLocation());
@@ -91,6 +93,7 @@ public class LuauFrontend_CallTests : TestBase
         var block = ParseAndLower("local a = outer(1, inner())");
 
         var callInstructions = block.Instructions.OfType<CallInstruction>().ToList();
+
         Assert.Equal(2, callInstructions.Count);
 
         var outerCall = callInstructions.Single(i => i.Destinations.Count == 1);
@@ -145,6 +148,7 @@ public class LuauFrontend_CallTests : TestBase
         for (var i = 0; i < expectedArgumentValues.Length; i++)
         {
             var loadStringInstruction = Assert.IsType<LoadStringInstruction>(nameCall.Arguments[i].GetWriteLocation());
+
             Assert.Equal(expectedArgumentValues[i], loadStringInstruction.Value);
         }
     }

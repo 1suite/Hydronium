@@ -1,7 +1,8 @@
 # CLI
 
 ```
-dotnet run --project Hydronium.CLI -- <input.luau> [-d|--decompile] [-b|--blocks] [-m|--minify] [-o <output>]
+dotnet run --project Hydronium.CLI -- <input.luau>
+    [-d|--decompile] [-b|--blocks] [-m|--minify] [-o <output>]
 ```
 
 | Flag | Effect |
@@ -93,13 +94,13 @@ Notes on reading this output:
 
 ## Decompile mode
 
-```
+```sh
 dotnet run --project Hydronium.CLI -- input.luau -d
 ```
 
 prints just:
 
-```
+```lua
 --; Compiled in 99.84 ms using Hydronium
 --; 50 -> 32 (-36%) instructions, 9 -> 7 (-22.22%) blocks, 2 closures, 1 locals, 6.84 MB allocated
 
@@ -135,11 +136,11 @@ for v0 = 1, 5, 1 do
 
 With `-m` (alone or alongside `-d`), the emitted Luau is written for size rather than for reading:
 
-```
+```sh
 dotnet run --project Hydronium.CLI -- input.luau -d -m
 ```
 
-```
+```lua
 --; Compiled in 96.31 ms using Hydronium
 --; 43 -> 31 (-27.91%) instructions, 8 -> 7 (-12.5%) blocks, 1 closures, 1 locals, 6.38 MB allocated
 

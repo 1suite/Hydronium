@@ -17,7 +17,10 @@ public static class InstructionOperands
     /// <returns>The (defs, uses) of <paramref name="instruction"/>, or null if it is unknown.</returns>
     public static (IReadOnlyList<Variable> Defs, IReadOnlyList<Variable> Uses)? Of(Instruction instruction)
     {
-        static (IReadOnlyList<Variable>, IReadOnlyList<Variable>) O(Variable[] defs, Variable[] uses) => (defs, uses);
+        static (IReadOnlyList<Variable>, IReadOnlyList<Variable>) O(Variable[] defs, Variable[] uses)
+        {
+            return (defs, uses);
+        }
 
         return instruction switch
         {

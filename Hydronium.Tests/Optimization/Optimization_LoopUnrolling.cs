@@ -30,6 +30,7 @@ public class Optimization_LoopUnrolling : TestBase
         Assert.Contains("print(1i)", emitted);
         Assert.Contains("print(2i)", emitted);
         Assert.Contains("print(3i)", emitted);
+
         AssertValidLuau(emitted);
     }
 
@@ -41,6 +42,7 @@ public class Optimization_LoopUnrolling : TestBase
 
         // 0 + 1 + 2 + 3, one add per unrolled iteration; the counter stays an integer literal.
         Assert.Contains("return 0 + 1i + 2i + 3i", emitted);
+
         AssertValidLuau(emitted);
     }
 
@@ -54,6 +56,7 @@ public class Optimization_LoopUnrolling : TestBase
         Assert.Contains("print(3i)", emitted);
         Assert.Contains("print(2i)", emitted);
         Assert.Contains("print(1i)", emitted);
+
         AssertValidLuau(emitted);
     }
 
@@ -81,7 +84,8 @@ public class Optimization_LoopUnrolling : TestBase
     [Fact]
     public void Optimization_LoopUnrolling_ShouldKeepLoopOverTheTripCap()
     {
-        var entry = ParseLowerAndOptimize($"for i = 1, {LoopUnrollingPass.MaxTripCount + 1} do print(i) end return");
+        var entry = ParseLowerAndOptimize(
+            $"for i = 1, {LoopUnrollingPass.MaxTripCount + 1} do print(i) end return");
 
         var instructions = entry.GetAllInstructions().ToList();
 
@@ -91,7 +95,8 @@ public class Optimization_LoopUnrolling : TestBase
     [Fact]
     public void Optimization_LoopUnrolling_ShouldKeepLoopWithBreak()
     {
-        var entry = ParseLowerAndOptimize("local s = 0 for i = 1, 5 do if i == 3 then break end s = s + i end return s");
+        var entry = ParseLowerAndOptimize(
+            "local s = 0 for i = 1, 5 do if i == 3 then break end s = s + i end return s");
 
         var instructions = entry.GetAllInstructions().ToList();
 
@@ -101,7 +106,9 @@ public class Optimization_LoopUnrolling : TestBase
     private static void AssertValidLuau(string source)
     {
         var syntaxTree = LuaSyntaxTree.ParseText(source, Core.LuauFrontend.ParseOptions);
-        var errors = syntaxTree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var errors = syntaxTree
+            .GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(errors);
     }

@@ -13,14 +13,17 @@ public enum CallSiteKind
     /// A call whose callee is a closure the analysis could name.
     /// </summary>
     Direct,
+
     /// <summary>
     /// A call whose callee is a global or a builtin, not a closure of this program.
     /// </summary>
     Builtin,
+
     /// <summary>
     /// A method call (<c>userdata:method(...)</c>), whose target comes from a metatable.
     /// </summary>
     Method,
+
     /// <summary>
     /// A call whose callee could not be named, such as one through a phi, a parameter or a reassigned cell.
     /// </summary>

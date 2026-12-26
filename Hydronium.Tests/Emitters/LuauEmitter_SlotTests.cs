@@ -13,17 +13,24 @@ public class LuauEmitter_SlotTests : TestBase
 {
     private static readonly LuaParseOptions ParseOptions = Core.LuauFrontend.ParseOptions;
 
-    private static string Emit(string source) => new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    private static string Emit(string source)
+    {
+        return new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    }
 
-    private static CompilationUnitSyntax ParseLuau(string code) =>
-        LuaSyntaxTree.ParseText(code, ParseOptions).GetCompilationUnitRoot();
+    private static CompilationUnitSyntax ParseLuau(string code)
+    {
+        return LuaSyntaxTree.ParseText(code, ParseOptions).GetCompilationUnitRoot();
+    }
 
-    private static List<string> DeclaredNames(CompilationUnitSyntax tree) =>
-        [.. tree
+    private static List<string> DeclaredNames(CompilationUnitSyntax tree)
+    {
+        return [.. tree
             .DescendantNodes()
             .OfType<LocalVariableDeclarationStatementSyntax>()
             .SelectMany(declaration => declaration.Names)
             .Select(name => name.Name)];
+    }
 
     // A block full of values that are dead as soon as they are read needs one
     // local, not one per value: 80 statements would otherwise declare 81.
@@ -39,6 +46,7 @@ public class LuauEmitter_SlotTests : TestBase
 
         Assert.InRange(names.Count, 1, 3);
         Assert.Equal(160, CountOccurrences(emitted, "print("));
+
         AssertValidLuau(emitted);
     }
 
@@ -57,6 +65,7 @@ public class LuauEmitter_SlotTests : TestBase
         // The table, the counter, the accumulator and the value the body reads.
         Assert.Equal(4, names.Count);
         Assert.Equal(4, names.Distinct().Count());
+
         AssertValidLuau(emitted);
     }
 
@@ -67,6 +76,7 @@ public class LuauEmitter_SlotTests : TestBase
         var emitted = Emit("for k, v in { 1, 2, 3 } do print(k, v) end");
 
         Assert.Empty(DeclaredNames(ParseLuau(emitted)));
+
         AssertValidLuau(emitted);
     }
 
@@ -96,6 +106,7 @@ public class LuauEmitter_SlotTests : TestBase
         var emitted = new LuauEmitter().Emit(ir.RootClosure);
 
         Assert.Equal(200, DeclaredNames(ParseLuau(emitted)).Count);
+
         AssertValidLuau(emitted);
     }
 
@@ -116,7 +127,9 @@ public class LuauEmitter_SlotTests : TestBase
     public void Emit_ManyLocalsInSeparateScopes_ShouldEmit()
     {
         var source = "local u = {} local fs = {} "
-            + string.Join(" ", Enumerable.Range(0, 249).Select(i => $"if u[{i % 2}] then local x{i} = u[{i}] fs[{i}] = function() return x{i} end end"))
+            + string.Join(
+                " ",
+                Enumerable.Range(0, 249).Select(i => $"if u[{i % 2}] then local x{i} = u[{i}] fs[{i}] = function() return x{i} end end"))
             + " return fs";
         var tree = LuaSyntaxTree.ParseText(source, ParseOptions).GetCompilationUnitRoot();
         var ir = Core.LuauFrontend.Lower(tree);
@@ -124,6 +137,7 @@ public class LuauEmitter_SlotTests : TestBase
         var emitted = new LuauEmitter().Emit(ir.RootClosure);
 
         Assert.Empty(ParseLuau(emitted).DescendantNodes().OfType<DoStatementSyntax>());
+
         AssertValidLuau(emitted);
     }
 
@@ -143,6 +157,7 @@ public class LuauEmitter_SlotTests : TestBase
         Assert.Single(scopes);
         Assert.All(scopes, scope => Assert.Empty(scope.Ancestors().OfType<DoStatementSyntax>()));
         Assert.Equal(110, tree.DescendantNodes().OfType<AnonymousFunctionExpressionSyntax>().Count());
+
         AssertValidLuau(emitted);
     }
 
@@ -155,11 +170,14 @@ public class LuauEmitter_SlotTests : TestBase
         // two loop variables. Neither fits behind 197 active cells and two slots.
         string call = variadic ? "foo({...})" : $"foo({string.Join(',', Enumerable.Repeat(1, 60))})";
         var source = "local fs = {} " + string.Join(" ", Enumerable.Range(0, 201).Select(i =>
-            $"do local x = read() {(i == 196 ? call : "")} fs[{i}] = function() return x end end")) + " return fs";
+            $"do local x = read() {(i == 196
+                ? call
+                : "")} fs[{i}] = function() return x end end")) + " return fs";
         var emitted = Emit(source);
         var scopes = ParseLuau(emitted).DescendantNodes().OfType<DoStatementSyntax>();
 
         Assert.Contains(scopes, scope => scope.Span.End < emitted.IndexOf("foo(", StringComparison.Ordinal));
+
         AssertValidLuau(emitted);
     }
 
@@ -180,8 +198,10 @@ public class LuauEmitter_SlotTests : TestBase
         var scopes = ParseLuau(emitted).DescendantNodes().OfType<DoStatementSyntax>().ToList();
         int first = emitted.IndexOf("foo(", StringComparison.Ordinal);
         int second = emitted.LastIndexOf("foo(", StringComparison.Ordinal);
+
         Assert.Contains(scopes, scope => scope.Span.End < first);
         Assert.Contains(scopes, scope => scope.Span.Start > first && scope.Span.End < second);
+
         AssertValidLuau(emitted);
     }
 
@@ -220,18 +240,22 @@ public class LuauEmitter_SlotTests : TestBase
     // `count` values alive at the same time, plus the two tables around them.
     // Each value is read twice (once printed, once returned) so the emitter
     // cannot fold it away, and indexing a table keeps it off the constant path.
-    private static string ManyLiveValues(int count) =>
-        "local u = {} local t = {} t[1] = 1 "
-        + string.Join(" ", Enumerable.Range(0, count).Select(i => $"local x{i} = u[{i}] print(x{i})"))
-        + " return { t, " + string.Join(", ", Enumerable.Range(0, count).Select(i => $"x{i}")) + " }";
+    private static string ManyLiveValues(int count)
+    {
+        return "local u = {} local t = {} t[1] = 1 "
+            + string.Join(" ", Enumerable.Range(0, count).Select(i => $"local x{i} = u[{i}] print(x{i})"))
+            + " return { t, " + string.Join(", ", Enumerable.Range(0, count).Select(i => $"x{i}")) + " }";
+    }
 
     // `count` locals read by a nested closure, so each is captured as an upvalue.
-    private static string ManyCapturedValues(int count) =>
-        "local u = {} "
-        + string.Join(" ", Enumerable.Range(0, count).Select(i => $"local x{i} = u[{i}]"))
-        + " local function cap() return "
-        + string.Join(" + ", Enumerable.Range(0, count).Select(i => $"x{i}"))
-        + " end return cap";
+    private static string ManyCapturedValues(int count)
+    {
+        return "local u = {} "
+            + string.Join(" ", Enumerable.Range(0, count).Select(i => $"local x{i} = u[{i}]"))
+            + " local function cap() return "
+            + string.Join(" + ", Enumerable.Range(0, count).Select(i => $"x{i}"))
+            + " end return cap";
+    }
 
     private static int CountOccurrences(string haystack, string needle)
     {
@@ -249,7 +273,9 @@ public class LuauEmitter_SlotTests : TestBase
     private static void AssertValidLuau(string source)
     {
         var syntaxTree = LuaSyntaxTree.ParseText(source, ParseOptions);
-        var errors = syntaxTree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var errors = syntaxTree
+            .GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(errors);
     }

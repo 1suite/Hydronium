@@ -13,7 +13,10 @@ public readonly record struct LuauArgument(Variable? Variable, string? Text)
     /// </summary>
     /// <param name="variable">The variable to pass.</param>
     /// <returns>The argument.</returns>
-    public static LuauArgument Value(Variable variable) => new(variable, null);
+    public static LuauArgument Value(Variable variable)
+    {
+        return new(variable, null);
+    }
 
     // Printed as is, so the caller owns the quoting of a string literal.
     /// <summary>
@@ -21,7 +24,10 @@ public readonly record struct LuauArgument(Variable? Variable, string? Text)
     /// </summary>
     /// <param name="text">The literal text.</param>
     /// <returns>The argument.</returns>
-    public static LuauArgument Literal(string text) => new(null, text);
+    public static LuauArgument Literal(string text)
+    {
+        return new(null, text);
+    }
 
     /// <summary>
     /// Converts a variable to a call argument.

@@ -62,8 +62,10 @@ public sealed class PseudoWriter : IWriter
     /// </summary>
     /// <param name="block">The block to identify.</param>
     /// <returns>The block's id, or -1 when unknown.</returns>
-    public int GetBlockId(BasicBlock block) =>
-        _blockIds.TryGetValue(block, out int id) ? id : -1;
+    public int GetBlockId(BasicBlock block)
+    {
+        return _blockIds.TryGetValue(block, out int id) ? id : -1;
+    }
 
     /// <inheritdoc/>
     public override IDisposable WriteClosure(

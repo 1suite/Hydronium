@@ -7,6 +7,7 @@ public sealed class LoadNilInstruction(Variable destination, BasicBlock block)
     : Instruction(block), IConstantInstruction, IAssignationInstruction, ICseCandidateInstruction
 {
     object? IConstantInstruction.Value => null;
+
     /// <summary>
     /// Always null.
     /// </summary>
@@ -18,7 +19,10 @@ public sealed class LoadNilInstruction(Variable destination, BasicBlock block)
     public Variable Destination { get; set; } = destination;
 
     /// <inheritdoc/>
-    protected override LoadNilInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override LoadNilInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new LoadNilInstruction(MapVariable(variables, Destination), parent);
     }
@@ -39,5 +43,8 @@ public sealed class LoadNilInstruction(Variable destination, BasicBlock block)
     /// The CSE key identifying this constant.
     /// </summary>
     /// <returns>The CSE key identifying this instruction/constant.</returns>
-    public CseKey GetCseKey() => new(typeof(LoadNilInstruction));
+    public CseKey GetCseKey()
+    {
+        return new(typeof(LoadNilInstruction));
+    }
 }

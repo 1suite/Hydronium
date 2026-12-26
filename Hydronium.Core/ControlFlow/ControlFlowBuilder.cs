@@ -44,6 +44,7 @@ public class ControlFlowBuilder
         _naturalLoops = new NaturalLoopAnalysis(closure, _dominators);
 
         var rpo = ComputeReversePostOrder(closure);
+
         for (int i = 0; i < rpo.Count; i++)
         {
             _rpoIndex[rpo[i]] = i;
@@ -55,7 +56,10 @@ public class ControlFlowBuilder
     /// Structures the whole closure into a single <see cref="StructuredNode"/> tree.
     /// </summary>
     /// <returns>The structured tree covering the whole closure.</returns>
-    public StructuredNode Structure() => StructureRegion(_closure.AssociatedBlock, exitBlock: null, currentLoopHeader: null);
+    public StructuredNode Structure()
+    {
+        return StructureRegion(_closure.AssociatedBlock, exitBlock: null, currentLoopHeader: null);
+    }
 
     private SequenceNode StructureRegion(
         BasicBlock? start,
@@ -71,7 +75,9 @@ public class ControlFlowBuilder
         // The blocks the code after the loop is made of. An arm that leaves the loop
         // owns only the blocks before the join: once it reaches one of these it is
         // structuring the code the loop's own exit chain already covers.
-        var afterLoop = loopToLeave is not null && exitBlock is not null ? ReachableFrom(exitBlock) : null;
+        var afterLoop = loopToLeave is not null && exitBlock is not null
+            ? ReachableFrom(exitBlock)
+            : null;
 
         var outerLoopExit = _loopExit;
         _loopExit = loopExit ?? outerLoopExit;
@@ -105,7 +111,8 @@ public class ControlFlowBuilder
 
                 if (!visited.Add(current))
                 {
-                    throw new InvalidOperationException($"Structuring revisited a block without a loop header: CFG may be irreducible.");
+                    throw new InvalidOperationException(
+                        $"Structuring revisited a block without a loop header: CFG may be irreducible.");
                 }
 
                 if (_naturalLoops.IsHeader(current)
@@ -116,6 +123,7 @@ public class ControlFlowBuilder
                     var scope = new LoopExitScope(current);
                     var loop = StructureLoop(current, scope);
                     current = LoopExit(current);
+
                     bool continues = current is not null && current == currentLoopHeader;
 
                     if (scope.Skipped)
@@ -161,6 +169,7 @@ public class ControlFlowBuilder
                         {
                             current = jump.Target;
                         }
+
                         break;
 
                     case JumpIfInstruction jumpIf:
@@ -170,14 +179,22 @@ public class ControlFlowBuilder
                     case NumericForLoopInstruction numFor:
                         current = StructureFor(numFor.Exit, current, exitBlock, currentLoopHeader, nodes, scope => new NumericForNode(
                             numFor.Counter, numFor.Limit, numFor.Step,
-                            StructureRegion(numFor.Body, exitBlock: numFor.Exit, currentLoopHeader: current, loopExit: scope),
+                            StructureRegion(
+                                numFor.Body,
+                                exitBlock: numFor.Exit,
+                                currentLoopHeader: current,
+                                loopExit: scope),
                             numFor.Body, numFor.Exit));
                         break;
 
                     case GenericForLoopInstruction genFor:
                         current = StructureFor(genFor.Exit, current, exitBlock, currentLoopHeader, nodes, scope => new GenericForNode(
                             genFor.Iterator, genFor.State, genFor.Control, genFor.LoopVariables,
-                            StructureRegion(genFor.Body, exitBlock: genFor.Exit, currentLoopHeader: current, loopExit: scope),
+                            StructureRegion(
+                                genFor.Body,
+                                exitBlock: genFor.Exit,
+                                currentLoopHeader: current,
+                                loopExit: scope),
                             genFor.Body, genFor.Exit));
                         break;
 
@@ -185,7 +202,8 @@ public class ControlFlowBuilder
                         throw new InvalidOperationException($"Block has no terminator during structuring.");
 
                     default:
-                        throw new NotSupportedException($"Unhandled terminator '{current.Terminator.GetType().Name}' during structuring.");
+                        throw new NotSupportedException(
+                            $"Unhandled terminator '{current.Terminator.GetType().Name}' during structuring.");
                 }
             }
 
@@ -255,19 +273,26 @@ public class ControlFlowBuilder
         BasicBlock? exit,
         BasicBlock? exitBlock,
         BasicBlock? currentLoopHeader,
-        bool continues) =>
-        continues
+        bool continues)
+    {
+        return continues
             ? new SequenceNode([new ContinueNode()])
             : StructureRegion(exit, exitBlock, currentLoopHeader);
+    }
 
     // The code a `break` skips stops where the break landed: only that much of the
     // loop's exit chain may be guarded, or the region after the loop is swallowed.
-    private BasicBlock? GuardedExit(BasicBlock? exit, BasicBlock? exitBlock, LoopExitScope scope) =>
-        exit is not null && scope.CutBlock is { } cut && ReachableFrom(exit).Contains(cut)
+    private BasicBlock? GuardedExit(BasicBlock? exit, BasicBlock? exitBlock, LoopExitScope scope)
+    {
+        return exit is not null && scope.CutBlock is { } cut && ReachableFrom(exit).Contains(cut)
             ? cut
             : exitBlock;
+    }
 
-    private BasicBlock? LoopExit(BasicBlock header) => GetLoopJoin(header);
+    private BasicBlock? LoopExit(BasicBlock header)
+    {
+        return GetLoopJoin(header);
+    }
 
     private SequenceNode StructureArm(BasicBlock target, BasicBlock? exitBlock, BasicBlock? loopHeader)
     {
@@ -330,14 +355,17 @@ public class ControlFlowBuilder
         return new SequenceNode(nodes);
     }
 
-    private static bool EndsInJump(StructuredNode node) => node switch
+    private static bool EndsInJump(StructuredNode node)
     {
-        SequenceNode seq => seq.Children.Count > 0 && EndsInJump(seq.Children[^1]),
-        BasicBlockNode block => block.Block.Terminator is ReturnInstruction,
-        BreakNode or ContinueNode => true,
-        IfNode ifNode => ifNode.Else is not null && EndsInJump(ifNode.Then) && EndsInJump(ifNode.Else),
-        _ => false,
-    };
+        return node switch
+        {
+            SequenceNode seq => seq.Children.Count > 0 && EndsInJump(seq.Children[^1]),
+            BasicBlockNode block => block.Block.Terminator is ReturnInstruction,
+            BreakNode or ContinueNode => true,
+            IfNode ifNode => ifNode.Else is not null && EndsInJump(ifNode.Then) && EndsInJump(ifNode.Else),
+            _ => false,
+        };
+    }
 
     private BasicBlock? GetLoopJoin(BasicBlock header)
     {
@@ -353,13 +381,15 @@ public class ControlFlowBuilder
     // A `for` whose exit block is reached from its own body is run again by a loop
     // around it: `repeat for i = 1, 2 do end until c` runs the whole `for` each time.
     // Such a header belongs to the enclosing loop, not to the `for` statement.
-    private bool IsRepeatedFor(BasicBlock header) =>
-        header.Terminator switch
+    private bool IsRepeatedFor(BasicBlock header)
+    {
+        return header.Terminator switch
         {
             NumericForLoopInstruction numFor => _naturalLoops.GetBody(header).Contains(numFor.Exit),
             GenericForLoopInstruction genFor => _naturalLoops.GetBody(header).Contains(genFor.Exit),
             _ => false,
         };
+    }
 
     private BasicBlock? ComputeLoopJoin(BasicBlock header)
     {
@@ -369,6 +399,7 @@ public class ControlFlowBuilder
             {
                 case NumericForLoopInstruction numFor:
                     return numFor.Exit;
+
                 case GenericForLoopInstruction genFor:
                     return genFor.Exit;
             }
@@ -376,6 +407,7 @@ public class ControlFlowBuilder
 
         var body = _naturalLoops.GetBody(header);
         var targets = new List<BasicBlock>();
+
         foreach (var block in body)
         {
             foreach (var successor in block.Successors)
@@ -400,9 +432,11 @@ public class ControlFlowBuilder
         }
 
         HashSet<BasicBlock>? common = null;
+
         foreach (var target in targets)
         {
             var reach = ForwardReachable(target);
+
             if (common is null)
             {
                 common = reach;
@@ -414,6 +448,7 @@ public class ControlFlowBuilder
         }
 
         BasicBlock? best = null;
+
         foreach (var candidate in common!)
         {
             if (best is null || _rpoIndex[candidate] < _rpoIndex[best])
@@ -460,6 +495,7 @@ public class ControlFlowBuilder
         while (stack.TryPop(out var block))
         {
             int blockIndex = _rpoIndex[block];
+
             foreach (var successor in block.Successors)
             {
                 if (_rpoIndex[successor] > blockIndex && seen.Add(successor))
@@ -472,7 +508,11 @@ public class ControlFlowBuilder
         return seen;
     }
 
-    private BasicBlock? StructureIf(JumpIfInstruction jumpIf, BasicBlock? currentLoopHeader, BasicBlock? exitBlock, List<StructuredNode> nodes)
+    private BasicBlock? StructureIf(
+        JumpIfInstruction jumpIf,
+        BasicBlock? currentLoopHeader,
+        BasicBlock? exitBlock,
+        List<StructuredNode> nodes)
     {
         var branchBlock = jumpIf.Parent;
         var truthy = jumpIf.TruthyTarget;
@@ -618,7 +658,9 @@ public class ControlFlowBuilder
     // The greatest set of blocks from which the header is unavoidable inside the body:
     // blocks with a successor outside it are dropped, then the predecessors of every block
     // dropped that way that no longer restart through all of their successors.
-    private static HashSet<BasicBlock> ComputeBlocksRestartingLoop(IReadOnlySet<BasicBlock> body, BasicBlock header)
+    private static HashSet<BasicBlock> ComputeBlocksRestartingLoop(
+        IReadOnlySet<BasicBlock> body,
+        BasicBlock header)
     {
         var restarts = new HashSet<BasicBlock>(body.Where(block => block != header));
         var pending = new Stack<BasicBlock>();
@@ -660,7 +702,9 @@ public class ControlFlowBuilder
 
     // Starts from the blocks with no successor inside the body, then walks back through the
     // predecessors of every block it accepts.
-    private static HashSet<BasicBlock> ComputeBlocksLeavingLoop(IReadOnlySet<BasicBlock> body, BasicBlock header)
+    private static HashSet<BasicBlock> ComputeBlocksLeavingLoop(
+        IReadOnlySet<BasicBlock> body,
+        BasicBlock header)
     {
         var leaves = new HashSet<BasicBlock>();
         var pending = new Stack<BasicBlock>();
@@ -694,14 +738,21 @@ public class ControlFlowBuilder
         return leaves;
     }
 
-    private BasicBlock? FindMerge(BasicBlock branchBlock, BasicBlock truthy, BasicBlock falsy, BasicBlock? currentLoopHeader)
+    private BasicBlock? FindMerge(
+        BasicBlock branchBlock,
+        BasicBlock truthy,
+        BasicBlock falsy,
+        BasicBlock? currentLoopHeader)
     {
         var reachableFromTruthy = ReachableWithin(truthy, branchBlock);
         var reachableFromFalsy = ReachableWithin(falsy, branchBlock);
-        var loopBody = currentLoopHeader is null ? null : _naturalLoops.GetBody(currentLoopHeader);
+        var loopBody = currentLoopHeader is null
+            ? null
+            : _naturalLoops.GetBody(currentLoopHeader);
         int branchIndex = _rpoIndex[branchBlock];
 
         BasicBlock? best = null;
+
         foreach (var candidate in reachableFromTruthy)
         {
             if (!reachableFromFalsy.Contains(candidate))
@@ -752,6 +803,7 @@ public class ControlFlowBuilder
         pending.Push(start);
 
         var found = false;
+
         while (pending.TryPop(out var block))
         {
             if (block == header)

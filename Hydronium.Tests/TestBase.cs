@@ -76,6 +76,7 @@ public abstract class TestBase
     {
         var tree = Parse(source);
         var ir = Core.LuauFrontend.Lower(tree.GetCompilationUnitRoot());
+
         OptimizeIr(ir);
 
         return ir;
@@ -85,6 +86,7 @@ public abstract class TestBase
     {
         var tree = Parse(source);
         var ir = Core.LuauFrontend.Lower(tree.GetCompilationUnitRoot());
+
         OptimizeIr(ir);
 
         return ir.EntryBlock;

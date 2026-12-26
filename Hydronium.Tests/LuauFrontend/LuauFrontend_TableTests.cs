@@ -19,6 +19,7 @@ public class LuauFrontend_TableTests : TestBase
         for (var i = 1; i < 15; i += 3) // 3 * 5 = 15, check each element in the table ctor
         {
             Assert.IsType<LoadNumberInstruction>(instructions.ElementAt(i));
+
             var temporaryValue = Assert.IsType<LoadNumberInstruction>(instructions.ElementAt(i + 1)).Destination;
             var setTableInstruction = Assert.IsType<SetTableInstruction>(instructions.ElementAt(i + 2));
 
@@ -40,6 +41,7 @@ public class LuauFrontend_TableTests : TestBase
         for (var i = 1; i < 12; i += 3)
         {
             Assert.IsType<LoadStringInstruction>(instructions.ElementAt(i));
+
             var temporaryValue = Assert.IsType<LoadNumberInstruction>(instructions.ElementAt(i + 1)).Destination;
             var setTableInstruction = Assert.IsType<SetTableInstruction>(instructions.ElementAt(i + 2));
 
@@ -65,6 +67,7 @@ public class LuauFrontend_TableTests : TestBase
         var block = ParseAndLower(source);
 
         var setTableInstructions = block.Instructions.OfType<SetTableInstruction>().ToList();
+
         Assert.Equal(expectedKeys.Length, setTableInstructions.Count);
 
         for (var i = 0; i < expectedKeys.Length; i++)

@@ -27,11 +27,16 @@ public class Analysis_SsaVerifierTests : TestBase
     public void Verify_ShouldRejectAnInstructionThatHidesItsOperands()
     {
         var ir = ParseLowerAndOptimizeIr(Source);
-        Insert(ir, (plaintext, destination, block) => new UndescribedInstruction(plaintext, destination, block));
+        Insert(ir, (
+            plaintext,
+            destination,
+            block) => new UndescribedInstruction(plaintext, destination, block));
 
         var errors = SsaVerifier.Check(ir.RootClosure);
 
-        Assert.Contains(errors, error => error.Contains("verifier doesn't know instruction 'UndescribedInstruction'"));
+        Assert.Contains(
+            errors,
+            error => error.Contains("verifier doesn't know instruction 'UndescribedInstruction'"));
     }
 
     // Mirrors what a pass does: the instruction produces a value that then replaces one of the
@@ -62,8 +67,16 @@ public class Analysis_SsaVerifierTests : TestBase
 
         public IReadOnlyList<Variable> UsedVariables => [Plaintext];
 
-        protected override Instruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent) =>
-            new DescribedInstruction(MapVariable(variables, Plaintext), MapVariable(variables, Destination), parent);
+        protected override Instruction CloneCore(
+            Dictionary<Variable, Variable> variables,
+            Dictionary<BasicBlock, BasicBlock> blocks,
+            BasicBlock parent)
+        {
+            return new DescribedInstruction(
+                MapVariable(variables, Plaintext),
+                MapVariable(variables, Destination),
+                parent);
+        }
 
         public override void PatchOperands(Variable old, Variable @new)
         {
@@ -90,8 +103,16 @@ public class Analysis_SsaVerifierTests : TestBase
 
         public Variable Destination { get; set; } = destination;
 
-        protected override Instruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent) =>
-            new UndescribedInstruction(MapVariable(variables, Plaintext), MapVariable(variables, Destination), parent);
+        protected override Instruction CloneCore(
+            Dictionary<Variable, Variable> variables,
+            Dictionary<BasicBlock, BasicBlock> blocks,
+            BasicBlock parent)
+        {
+            return new UndescribedInstruction(
+                MapVariable(variables, Plaintext),
+                MapVariable(variables, Destination),
+                parent);
+        }
 
         public override void PatchOperands(Variable old, Variable @new)
         {

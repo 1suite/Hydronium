@@ -28,9 +28,11 @@ public class LocalFunctionInliningPass : IMutationPass
 
         // Group call sites by callee so the cost model sees the real site count.
         var sitesByCallee = new Dictionary<Closure, List<CallInstruction>>();
+
         foreach (var call in calls)
         {
             var callee = CalleeResolution.ResolveLocal(closure, call);
+
             if (callee is null)
             {
                 continue;
@@ -108,9 +110,11 @@ public class LocalFunctionInliningPass : IMutationPass
                     case AppendListVariadicInstruction:
                     case ReturnInstruction { UsesVariadic: true }:
                         return false;
+
                     case ReturnInstruction:
                         sawReturn = true;
                         break;
+
                     case IVariadicInstruction variadic when variadic.UsesVariadic:
                         return false;
                 }
@@ -256,6 +260,7 @@ public class LocalFunctionInliningPass : IMutationPass
         {
             var list = block.Instructions;
             var insertAt = 0;
+
             while (insertAt < list.Count && list[insertAt] is PhiInstruction)
             {
                 insertAt++;
@@ -276,7 +281,11 @@ public class LocalFunctionInliningPass : IMutationPass
         }
     }
 
-    private static void BindArgument(InlineFrame frame, CallInstruction call, LoadArgumentInstruction loadArgument, BasicBlock newBlock)
+    private static void BindArgument(
+        InlineFrame frame,
+        CallInstruction call,
+        LoadArgumentInstruction loadArgument,
+        BasicBlock newBlock)
     {
         if (loadArgument.Index < call.Arguments.Count)
         {
@@ -289,7 +298,10 @@ public class LocalFunctionInliningPass : IMutationPass
         frame.PendingNilLoads.Add((nilVariable, newBlock));
     }
 
-    private static void ReplaceReturnsWithJumps(CallInstruction call, InlineFrame frame, BasicBlock continuation)
+    private static void ReplaceReturnsWithJumps(
+        CallInstruction call,
+        InlineFrame frame,
+        BasicBlock continuation)
     {
         var destinations = call.Destinations;
         var results = Enumerable.Range(0, destinations.Count)
@@ -306,6 +318,7 @@ public class LocalFunctionInliningPass : IMutationPass
             for (var i = 0; i < destinations.Count; i++)
             {
                 Variable value;
+
                 if (i < arguments.Count)
                 {
                     value = arguments[i];
@@ -323,6 +336,7 @@ public class LocalFunctionInliningPass : IMutationPass
             }
 
             returnBlock.ClearTerminator();
+
             var jump = new JumpInstruction(continuation, returnBlock);
             list.Add(jump);
             returnBlock.Terminate(jump);
@@ -350,6 +364,7 @@ public class LocalFunctionInliningPass : IMutationPass
                 var candidates = results[i].Select(r => new PhiCandidate(r.Value, r.From)).ToList();
                 var phi = new PhiInstruction(candidates, destinations[i], continuation);
                 continuation.Instructions.Add(phi); // phis must lead the block
+
                 foreach (var candidate in candidates)
                 {
                     candidate.Value.AddReadLocation(phi);
@@ -412,6 +427,7 @@ public class LocalFunctionInliningPass : IMutationPass
         while (work.Count > 0)
         {
             var block = work.Pop();
+
             if (!reachable.Add(block))
             {
                 continue;

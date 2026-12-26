@@ -35,6 +35,7 @@ public class LuauFrontend_NodeMappingTests : TestBase
         );
 
         var literal = Assert.IsType<LiteralExpressionSyntax>(loadInstruction.Node);
+
         Assert.Equal("42", literal.Token.Text);
     }
 
@@ -48,6 +49,7 @@ public class LuauFrontend_NodeMappingTests : TestBase
         );
 
         var binaryExpression = Assert.IsType<BinaryExpressionSyntax>(binaryInstruction.Node);
+
         Assert.Equal("1 + 2", binaryExpression.ToString());
     }
 
@@ -66,6 +68,7 @@ public class LuauFrontend_NodeMappingTests : TestBase
             .Single(i => i.Node is IdentifierNameSyntax);
 
         var target = Assert.IsType<IdentifierNameSyntax>(setLocalInstruction.Node);
+
         Assert.Equal("a", target.Name);
         Assert.IsType<AssignmentStatementSyntax>(target.Parent);
     }
@@ -120,6 +123,7 @@ public class LuauFrontend_NodeMappingTests : TestBase
         );
 
         var parameter = Assert.IsType<NamedParameterSyntax>(loadArgumentInstruction.Node);
+
         Assert.Equal("parameter", parameter.Name);
     }
 

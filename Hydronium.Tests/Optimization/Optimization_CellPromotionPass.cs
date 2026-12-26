@@ -24,6 +24,7 @@ public class Optimization_CellPromotionPass : TestBase
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
         var arg = Assert.Single(returnInstruction.Arguments);
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(arg.GetRootWriteLocation());
+
         Assert.Equal(5d, loadNumberInstruction.Value);
     }
 }

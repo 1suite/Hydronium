@@ -24,7 +24,8 @@ public class LuauFrontend
     /// <see cref="Instructions.LoadIntegerInstruction"/>. The plain Luau preset rejects
     /// those suffixes; plain number literals still parse as doubles.
     /// </summary>
-    public static LuaParseOptions ParseOptions { get; } = new(LuaSyntaxOptions.Luau.With(acceptLuaJITNumberSuffixes: true));
+    public static LuaParseOptions ParseOptions { get; } = new(
+        LuaSyntaxOptions.Luau.With(acceptLuaJITNumberSuffixes: true));
 
     internal class ContextFrame
     {
@@ -66,7 +67,10 @@ public class LuauFrontend
             cursor.Node = node;
         }
 
-        public void Dispose() => _cursor.Node = _previousNode;
+        public void Dispose()
+        {
+            _cursor.Node = _previousNode;
+        }
     }
 
     private Closure _currentClosure;
@@ -99,7 +103,10 @@ public class LuauFrontend
     /// </summary>
     /// <param name="node">The node to record on the elements created meanwhile.</param>
     /// <returns>The scope restoring the previous node.</returns>
-    private NodeScope At(LuaSyntaxNode node) => new(_nodeCursor, node);
+    private NodeScope At(LuaSyntaxNode node)
+    {
+        return new(_nodeCursor, node);
+    }
 
     /// <summary>
     /// Lowers <paramref name="root"/> into a complete IR.
@@ -137,7 +144,10 @@ public class LuauFrontend
         return new LuauIR(factory._currentClosure.AssociatedBlock, factory._currentClosure, root);
     }
 
-    private BasicBlock NewBlock() => new(_currentClosure, _currentScope);
+    private BasicBlock NewBlock()
+    {
+        return new(_currentClosure, _currentScope);
+    }
 
     private BasicBlock NewChildBlock()
     {
@@ -154,7 +164,9 @@ public class LuauFrontend
         return block;
     }
 
-    private void MergeBlock(BasicBlock mergeBlock, List<(BasicBlock block, VariableEmitter scope)> branchExitBlocks)
+    private void MergeBlock(
+        BasicBlock mergeBlock,
+        List<(BasicBlock block, VariableEmitter scope)> branchExitBlocks)
     {
         if (_currentBlock.Terminator is null)
         {
@@ -187,51 +199,67 @@ public class LuauFrontend
             case LocalVariableDeclarationStatementSyntax localVarDecl:
                 LowerLocalVariableDeclarationStatement(localVarDecl);
                 break;
+
             case IfStatementSyntax ifStatement:
                 LowerIfStatement(ifStatement);
                 break;
+
             case WhileStatementSyntax whileStatement:
                 LowerWhileStatement(whileStatement);
                 break;
+
             case AssignmentStatementSyntax assignmentStatement:
                 LowerAssignmentStatement(assignmentStatement);
                 break;
+
             case ExpressionStatementSyntax expressionStatement:
                 LowerExpression(expressionStatement.Expression, []); // No destinations, because standalone expression
                 break;
+
             case CompoundAssignmentStatementSyntax compoundAssignmentStatement:
                 LowerCompoundAssignmentStatement(compoundAssignmentStatement);
                 break;
+
             case ReturnStatementSyntax returnStatement:
                 LowerReturnStatement(returnStatement);
                 break;
+
             case DoStatementSyntax doStatement:
                 LowerDoStatement(doStatement);
                 break;
+
             case BreakStatementSyntax:
                 LowerBreakStatement();
                 break;
+
             case ContinueStatementSyntax:
                 LowerContinueStatement();
                 break;
+
             case RepeatUntilStatementSyntax repeatUntilStatement:
                 LowerRepeatUntilStatement(repeatUntilStatement);
                 break;
+
             case LocalFunctionDeclarationStatementSyntax localFunctionDeclarationStatement:
                 LowerLocalFunctionDeclarationStatement(localFunctionDeclarationStatement);
                 break;
+
             case FunctionDeclarationStatementSyntax functionDeclarationStatement:
                 LowerFunctionDeclarationStatement(functionDeclarationStatement);
                 break;
+
             case GenericForStatementSyntax genericForStatement:
                 LowerGenericForStatement(genericForStatement);
                 break;
+
             case NumericForStatementSyntax numericForStatement:
                 LowerNumericForStatement(numericForStatement);
                 break;
+
             // Type declarations are erased by the VM; they carry no runtime behaviour.
             case TypeDeclarationStatementSyntax:
                 break;
+
             default:
                 throw new NotImplementedException($"Statement type {statement.GetType().Name} not supported.");
         }
@@ -244,7 +272,9 @@ public class LuauFrontend
 
         var init = LowerExpressionToTemporary(numericFor.InitialValue);
         var limit = LowerExpressionToTemporary(numericFor.FinalValue);
-        var step = numericFor.StepValue is not null ? LowerExpressionToTemporary(numericFor.StepValue) : CreateTemporary("NumericForStep");
+        var step = numericFor.StepValue is not null
+            ? LowerExpressionToTemporary(numericFor.StepValue)
+            : CreateTemporary("NumericForStep");
 
         // Default step is 1
         if (numericFor.StepValue is null)
@@ -278,6 +308,7 @@ public class LuauFrontend
         CaptureScanner.CollectAssignedLocalNames(numericFor.Body, candidateNames);
 
         var placeholders = new Dictionary<string, PhiInstruction>();
+
         foreach (var name in candidateNames)
         {
             // The control variable is handled below
@@ -324,6 +355,7 @@ public class LuauFrontend
         // variable rebinds the name in the block's emitter, which the body and
         // continue scopes can still resolve through (they share the enclosing scope).
         var latchCandidates = new Dictionary<string, List<PhiCandidate>>();
+
         foreach (var name in placeholders.Keys)
         {
             var candidates = new List<PhiCandidate>();
@@ -478,6 +510,7 @@ public class LuauFrontend
 
         var bodyLoopVars = new List<Variable?>(identifierList.Count);
         var bodyLoopCells = new List<Cell?>(identifierList.Count);
+
         foreach (var identifier in identifierList)
         {
             if (_currentClosure.CapturedLocalNames.Contains(identifier.Name))
@@ -513,7 +546,9 @@ public class LuauFrontend
         {
             if (bodyExit._currentBlock.Successors.Contains(headerBlock))
             {
-                var backBlock = bodyExit._currentBlock == headerBlock ? preLoopBlock : bodyExit._currentBlock;
+                var backBlock = bodyExit._currentBlock == headerBlock
+                    ? preLoopBlock
+                    : bodyExit._currentBlock;
                 var bodyVar = bodyExit._currentScope.Use(name, out _, out _);
                 AddPhiCandidate(phiInstruction, bodyVar, backBlock);
             }
@@ -536,7 +571,13 @@ public class LuauFrontend
 
         headerBlock.AddSuccessor(bodyBlock);
         headerBlock.AddSuccessor(exitBlock);
-        headerBlock.InstructionEmitter.GenericForLoop(iterFunc, iterState, iterControl, loopVars, bodyBlock, exitBlock);
+        headerBlock.InstructionEmitter.GenericForLoop(
+            iterFunc,
+            iterState,
+            iterControl,
+            loopVars,
+            bodyBlock,
+            exitBlock);
 
         for (var i = 0; i < identifierList.Count; i++)
         {
@@ -562,7 +603,10 @@ public class LuauFrontend
     private void LowerFunctionDeclarationStatement(FunctionDeclarationStatementSyntax decl)
     {
         var destination = CreateTemporary(decl);
-        var closure = LowerFunctionBody(decl.Parameters, decl.Body, hasImplicitSelf: decl.Name is MethodFunctionNameSyntax);
+        var closure = LowerFunctionBody(
+            decl.Parameters,
+            decl.Body,
+            hasImplicitSelf: decl.Name is MethodFunctionNameSyntax);
 
         _currentBlock.InstructionEmitter.LoadClosure(closure, destination);
 
@@ -598,6 +642,7 @@ public class LuauFrontend
             {
                 _currentBlock.InstructionEmitter.SetGlobal(source, identifierName);
             }
+
             return;
         }
         else if (name is MemberFunctionNameSyntax memberName)
@@ -636,6 +681,7 @@ public class LuauFrontend
             var table = LowerFunctionNameToTable(memberName.BaseName);
             var key = CreateTemporary(memberName);
             _currentBlock.InstructionEmitter.LoadString(memberName.Name.ValueText, key);
+
             var destination = CreateTemporary(memberName);
             _currentBlock.InstructionEmitter.GetTable(table, key, destination);
             return destination;
@@ -709,13 +755,20 @@ public class LuauFrontend
         }
     }
 
-    private Closure LowerFunctionBody(ParameterListSyntax parameterList, StatementListSyntax body, bool hasImplicitSelf = false)
+    private Closure LowerFunctionBody(
+        ParameterListSyntax parameterList,
+        StatementListSyntax body,
+        bool hasImplicitSelf = false)
     {
         var parameters = parameterList.Parameters.ToList();
         var isVariadicArgumentPresent = parameters.LastOrDefault() is VarArgParameterSyntax;
         var namedParameters = parameters.OfType<NamedParameterSyntax>().ToList();
 
-        var closure = new Closure(namedParameters.Count + (hasImplicitSelf ? 1 : 0), isVariadicArgumentPresent, _currentScope, _nodeCursor)
+        var closure = new Closure(
+            namedParameters.Count + (hasImplicitSelf ? 1 : 0),
+            isVariadicArgumentPresent,
+            _currentScope,
+            _nodeCursor)
         {
             // The node being lowered is the one that declared this closure.
             Node = _nodeCursor.Node,
@@ -761,7 +814,9 @@ public class LuauFrontend
         return closure;
     }
 
-    private void LowerAnonymousFunctionExpression(AnonymousFunctionExpressionSyntax anonymousFunction, Variable destination)
+    private void LowerAnonymousFunctionExpression(
+        AnonymousFunctionExpressionSyntax anonymousFunction,
+        Variable destination)
     {
         var closure = LowerFunctionBody(
             anonymousFunction.Parameters,
@@ -797,6 +852,7 @@ public class LuauFrontend
         CaptureScanner.CollectAssignedLocalNames(repeatUntilStatement.Body, candidateNames);
 
         var preLoopVars = new Dictionary<string, Variable>();
+
         foreach (var name in candidateNames)
         {
             if (_currentScope.UseCell(name) is not null || !_currentScope.IsLocalVariable(name))
@@ -978,6 +1034,7 @@ public class LuauFrontend
             }
 
             var (_, bodyExitScope) = branchExitBlocks[0];
+
             var bodyFinalVariable = bodyExitScope.Use(localName, out _, out _);
             var outerCurrentVariable = _currentScope.Use(localName, out _, out _);
 
@@ -1041,10 +1098,13 @@ public class LuauFrontend
         var maxValueIndex = values?.Count - 1 ?? -1;
 
         var filledRemainingVariables = false;
+
         for (var i = 0; i < names.Count; i++)
         {
             var name = names[i].IdentifierName.Name;
-            var valueExpression = i <= maxValueIndex ? values![i] : null; // `maxValueIndex` would be -1 if `values` was null
+            var valueExpression = i <= maxValueIndex
+                ? values![i]
+                : null; // `maxValueIndex` would be -1 if `values` was null
 
             // "Function call on the tail" edge case
             if (
@@ -1120,6 +1180,7 @@ public class LuauFrontend
             else if (i <= maxValueIndex)
             {
                 var temporary = CreateTemporary("ExpressionSyntax");
+
                 // We use a temporary, since in cases where we do `local test = test`, assuming test is a global,
                 // It'll register `test` on the rhs as global instead of a local...
                 LowerExpression(
@@ -1147,6 +1208,7 @@ public class LuauFrontend
         for (var i = names.Count; i < values.Count; i++)
         {
             var valueExpression = values![i];
+
             if (valueExpression is LiteralExpressionSyntax)
             {
                 continue;
@@ -1262,6 +1324,7 @@ public class LuauFrontend
         CaptureScanner.CollectAssignedLocalNames(whileStatement.Body, candidateNames);
 
         var placeholders = new Dictionary<string, PhiInstruction>();
+
         foreach (var name in candidateNames)
         {
             if (_currentScope.UseCell(name) is not null || !_currentScope.IsLocalVariable(name))
@@ -1313,8 +1376,10 @@ public class LuauFrontend
                 AddPhiCandidate(phiInstruction, continueVar, continueBlock);
             }
         }
+
         PushFrame(_currentClosure, headerBlock.VariableEmitter);
         _currentBlock = headerBlock;
+
         var condition = LowerExpressionToTemporary(whileStatement.Condition);
 
         // The condition may lower to a short-circuit diamond, so the jump goes out
@@ -1363,6 +1428,7 @@ public class LuauFrontend
             }
 
             var candidates = new List<PhiCandidate>(branchExits.Count);
+
             foreach (var (exitBlock, scope) in branchExits)
             {
                 var candidate = scope.Use(localName, out _, out _);
@@ -1373,6 +1439,7 @@ public class LuauFrontend
             _currentBlock.InstructionEmitter.Phi(candidates, mergedVariable);
         }
     }
+
     private void EmitLoopPhiNodes(
         BasicBlock headerBlock,
         BasicBlock preLoopBlock,
@@ -1401,7 +1468,8 @@ public class LuauFrontend
 
             Variable loopMergedVariable;
 
-            if (headerPlaceholders is not null && headerPlaceholders.TryGetValue(name, out var placeholder))
+            if (headerPlaceholders is not null
+                && headerPlaceholders.TryGetValue(name, out var placeholder))
             {
                 // The header phi already exists and its back-edge/continue candidates
                 // were wired by the caller. Only the exit side is still missing, so
@@ -1471,9 +1539,12 @@ public class LuauFrontend
         var sources = new Variable[variables.Count];
 
         var filledRemainingVariables = false;
+
         for (var i = 0; i < variables.Count; i++)
         {
-            var valueExpression = i <= maxValueIndex ? values![i] : null; // `maxValueIndex` would be -1 if `values` was null
+            var valueExpression = i <= maxValueIndex
+                ? values![i]
+                : null; // `maxValueIndex` would be -1 if `values` was null
 
             // "Function call on the tail" edge case
             if (
@@ -1577,9 +1648,11 @@ public class LuauFrontend
         }
 
         Debug.Assert(values is not null, "The values list cannot be null.");
+
         for (var i = variables.Count; i < values.Count; i++)
         {
             var valueExpression = values![i];
+
             if (valueExpression is LiteralExpressionSyntax)
             {
                 continue;
@@ -1596,13 +1669,19 @@ public class LuauFrontend
 
         if (variableExpression is ElementAccessExpressionSyntax elementAccessExpression)
         {
-            LowerCompoundAssignmentOnElementAccess(elementAccessExpression, compoundAssignmentStatement.Expression, operatorType);
+            LowerCompoundAssignmentOnElementAccess(
+                elementAccessExpression,
+                compoundAssignmentStatement.Expression,
+                operatorType);
             return;
         }
 
         if (variableExpression is MemberAccessExpressionSyntax memberAccessExpression)
         {
-            LowerCompoundAssignmentOnMemberAccess(memberAccessExpression, compoundAssignmentStatement.Expression, operatorType);
+            LowerCompoundAssignmentOnMemberAccess(
+                memberAccessExpression,
+                compoundAssignmentStatement.Expression,
+                operatorType);
             return;
         }
 
@@ -1619,7 +1698,10 @@ public class LuauFrontend
         EmitVariableAssignment(variableExpression, result);
     }
 
-    private void LowerCompoundAssignmentOnElementAccess(ElementAccessExpressionSyntax elementAccessExpression, ExpressionSyntax rightExpression, Operator operatorType)
+    private void LowerCompoundAssignmentOnElementAccess(
+        ElementAccessExpressionSyntax elementAccessExpression,
+        ExpressionSyntax rightExpression,
+        Operator operatorType)
     {
         var table = LowerExpressionToTemporary(elementAccessExpression.Expression);
         var key = LowerExpressionToTemporary(elementAccessExpression.KeyExpression);
@@ -1634,7 +1716,10 @@ public class LuauFrontend
         _currentBlock.InstructionEmitter.SetTable(table, key, result);
     }
 
-    private void LowerCompoundAssignmentOnMemberAccess(MemberAccessExpressionSyntax memberAccessExpression, ExpressionSyntax rightExpression, Operator operatorType)
+    private void LowerCompoundAssignmentOnMemberAccess(
+        MemberAccessExpressionSyntax memberAccessExpression,
+        ExpressionSyntax rightExpression,
+        Operator operatorType)
     {
         var table = LowerExpressionToTemporary(memberAccessExpression.Expression);
         var key = CreateTemporary(memberAccessExpression);
@@ -1685,9 +1770,11 @@ public class LuauFrontend
                     _currentBlock.InstructionEmitter.SetGlobal(source, name);
                     return;
                 }
+
             case ElementAccessExpressionSyntax elementAccessExpression:
                 LowerElementAccessExpression(elementAccessExpression, source, true);
                 return;
+
             case MemberAccessExpressionSyntax memberAccessExpression:
                 LowerMemberAccessExpression(memberAccessExpression, source, true);
                 return;
@@ -1706,63 +1793,80 @@ public class LuauFrontend
                 Debug.Assert(destinations.Count == 1);
                 LowerLiteralExpression(literal, destinations[0]);
                 return;
+
             case InterpolatedStringExpressionSyntax interpolated:
                 Debug.Assert(destinations.Count == 1);
                 LowerInterpolatedStringExpression(interpolated, destinations[0]);
                 return;
+
             case VariableExpressionSyntax variable:
                 Debug.Assert(destinations.Count == 1);
+
                 switch (variable)
                 {
                     case ElementAccessExpressionSyntax elementAccessExpression:
                         LowerElementAccessExpression(elementAccessExpression, destinations[0], false);
                         return;
+
                     case IdentifierNameSyntax identifierName:
                         LowerIdentifierNameExpression(identifierName, destinations[0]);
                         return;
+
                     case MemberAccessExpressionSyntax memberAccessExpression:
                         LowerMemberAccessExpression(memberAccessExpression, destinations[0], false);
                         return;
                 }
+
                 throw new UnreachableException();
+
             case FunctionCallExpressionSyntax functionCall:
                 LowerFunctionCallExpression(functionCall, destinations, false);
                 return;
+
             case MethodCallExpressionSyntax methodCall:
                 LowerMethodCallExpression(methodCall, destinations, false);
                 return;
+
             case UnaryExpressionSyntax unaryExpression:
                 Debug.Assert(destinations.Count == 1);
                 LowerUnaryExpression(unaryExpression, destinations[0]);
                 return;
+
             case BinaryExpressionSyntax binaryExpression:
                 Debug.Assert(destinations.Count == 1);
                 LowerBinaryExpression(binaryExpression, destinations[0]);
                 return;
+
             case TableConstructorExpressionSyntax tableConstructorExpression:
                 Debug.Assert(destinations.Count == 1);
                 LowerTableConstructorExpression(tableConstructorExpression, destinations[0]);
                 return;
+
             case ParenthesizedExpressionSyntax parenthesizedExpression:
                 Debug.Assert(destinations.Count == 1);
                 var expr = UnwrapExpression(parenthesizedExpression);
                 LowerExpression(expr, [destinations[0]]);
                 return;
+
             case IfExpressionSyntax ifExpression:
                 Debug.Assert(destinations.Count == 1);
                 LowerIfExpression(ifExpression, destinations[0]);
                 return;
+
             case AnonymousFunctionExpressionSyntax anonymousFunctionExpression:
                 Debug.Assert(destinations.Count == 1);
                 LowerAnonymousFunctionExpression(anonymousFunctionExpression, destinations[0]);
                 return;
+
             case VarArgExpressionSyntax:
                 LowerVarArgExpression(destinations);
                 return;
+
             // A type cast only constrains the type checker; the value is untouched.
             case TypeCastExpressionSyntax typeCastExpression:
                 LowerExpression(typeCastExpression.Expression, destinations);
                 return;
+
             default:
                 throw new NotImplementedException($"Expression type {expression.GetType().Name} not supported.");
         }
@@ -1794,6 +1898,7 @@ public class LuauFrontend
         PopFrame();
 
         var elseIfClauses = ifExpression.ElseIfClauses.ToList();
+
         for (var i = 0; i < elseIfClauses.Count; i++)
         {
             var elseIf = elseIfClauses[i];
@@ -1802,6 +1907,7 @@ public class LuauFrontend
 
             PushFrame(_currentClosure, condBlock.VariableEmitter);
             _currentBlock = condBlock;
+
             var elseIfCondition = LowerExpressionToTemporary(elseIf.Condition);
             var elseIfThenBlock = CreateAndLinkChildBlock();
 
@@ -1835,7 +1941,10 @@ public class LuauFrontend
     }
 
     // isSetting is for assignments
-    private void LowerMemberAccessExpression(MemberAccessExpressionSyntax memberAccessExpression, Variable destinationOrValue, bool isSetting)
+    private void LowerMemberAccessExpression(
+        MemberAccessExpressionSyntax memberAccessExpression,
+        Variable destinationOrValue,
+        bool isSetting)
     {
         var table = LowerExpressionToTemporary(memberAccessExpression.Expression);
         var key = CreateTemporary(memberAccessExpression);
@@ -1853,7 +1962,10 @@ public class LuauFrontend
     }
 
     // isSetting is for assignments
-    private void LowerElementAccessExpression(ElementAccessExpressionSyntax elementAccessExpression, Variable destinationOrValue, bool isSetting)
+    private void LowerElementAccessExpression(
+        ElementAccessExpressionSyntax elementAccessExpression,
+        Variable destinationOrValue,
+        bool isSetting)
     {
         var table = LowerExpressionToTemporary(elementAccessExpression.Expression);
         var key = LowerExpressionToTemporary(elementAccessExpression.KeyExpression);
@@ -1869,12 +1981,15 @@ public class LuauFrontend
         }
     }
 
-    private void LowerTableConstructorExpression(TableConstructorExpressionSyntax tableConstructorExpression, Variable destination)
+    private void LowerTableConstructorExpression(
+        TableConstructorExpressionSyntax tableConstructorExpression,
+        Variable destination)
     {
         int size = tableConstructorExpression.Fields.Count(f => f is UnkeyedTableFieldSyntax);
         _currentBlock.InstructionEmitter.NewTable(destination, size);
 
         int i = 1; // Lists are 1-based
+
         foreach (var field in tableConstructorExpression.Fields)
         {
             using var _ = At(field);
@@ -1887,7 +2002,9 @@ public class LuauFrontend
                         var value = LowerExpressionToTemporary(expressionKeyed.Value);
                         _currentBlock.InstructionEmitter.SetTable(destination, key, value);
                     }
+
                     break;
+
                 case IdentifierKeyedTableFieldSyntax identifierKeyed:
                     {
                         var key = CreateTemporary(identifierKeyed);
@@ -1896,7 +2013,9 @@ public class LuauFrontend
                         var value = LowerExpressionToTemporary(identifierKeyed.Value);
                         _currentBlock.InstructionEmitter.SetTable(destination, key, value);
                     }
+
                     break;
+
                 case UnkeyedTableFieldSyntax unkeyed:
                     {
                         // { 1 } is implicitly { [1] = 1 }
@@ -1904,6 +2023,7 @@ public class LuauFrontend
                         _currentBlock.InstructionEmitter.LoadNumber(i, key);
 
                         Variable value;
+
                         if ((unkeyed.Value is not FunctionCallExpressionSyntax
                             && unkeyed.Value is not MethodCallExpressionSyntax
                             && unkeyed.Value is not VarArgExpressionSyntax)
@@ -1971,7 +2091,10 @@ public class LuauFrontend
         _currentBlock.InstructionEmitter.Binary(left, right, operatorType, destination);
     }
 
-    private void LowerShortCircuitBinaryExpression(BinaryExpressionSyntax binaryExpression, Variable destination, Operator operatorType)
+    private void LowerShortCircuitBinaryExpression(
+        BinaryExpressionSyntax binaryExpression,
+        Variable destination,
+        Operator operatorType)
     {
         var left = LowerExpressionToTemporary(binaryExpression.Left);
         var leftExitBlock = _currentBlock;
@@ -2006,7 +2129,9 @@ public class LuauFrontend
             destination);
     }
 
-    private void LowerIdentifierNameExpression(IdentifierNameSyntax identifierNameExpression, Variable destination)
+    private void LowerIdentifierNameExpression(
+        IdentifierNameSyntax identifierNameExpression,
+        Variable destination)
     {
         var name = identifierNameExpression.Name;
 
@@ -2026,7 +2151,9 @@ public class LuauFrontend
         _currentBlock.InstructionEmitter.GetGlobal(name, destination);
     }
 
-    private void LowerInterpolatedStringExpression(InterpolatedStringExpressionSyntax interpolatedExpression, Variable destination)
+    private void LowerInterpolatedStringExpression(
+        InterpolatedStringExpressionSyntax interpolatedExpression,
+        Variable destination)
     {
         int argumentCount = interpolatedExpression.Contents.Where(p => p is InterpolationSyntax).Count();
 
@@ -2038,6 +2165,7 @@ public class LuauFrontend
                 _currentBlock.InstructionEmitter.LoadString("", destination);
                 return;
             }
+
             var loneStringPart = ((InterpolatedStringTextSyntax)interpolatedExpression.Contents.First()); // It will always be InterpolatedStringTextSyntax.
             var stringConstant = (string)loneStringPart.TextToken.Value!;
 
@@ -2055,6 +2183,7 @@ public class LuauFrontend
                 case InterpolatedStringTextSyntax textPart:
                     templateBuilder.Append(((string)textPart.TextToken.Value!).Replace("%", "%%")); // Escape for string format
                     break;
+
                 case InterpolationSyntax expressionPart:
                     templateBuilder.Append("%*");
                     arguments.Add(LowerExpressionToTemporary(expressionPart.Expression));
@@ -2075,7 +2204,10 @@ public class LuauFrontend
         );
     }
 
-    private void LowerFunctionCallExpression(FunctionCallExpressionSyntax functionCallExpression, List<Variable> destinations, bool setsVariadic)
+    private void LowerFunctionCallExpression(
+        FunctionCallExpressionSyntax functionCallExpression,
+        List<Variable> destinations,
+        bool setsVariadic)
     {
         // We will lower to a fastcall during an optimization pass
         var callee = LowerExpressionToTemporary(functionCallExpression.Expression);
@@ -2089,7 +2221,10 @@ public class LuauFrontend
         );
     }
 
-    private void LowerMethodCallExpression(MethodCallExpressionSyntax methodCallExpression, List<Variable> destinations, bool setsVariadic)
+    private void LowerMethodCallExpression(
+        MethodCallExpressionSyntax methodCallExpression,
+        List<Variable> destinations,
+        bool setsVariadic)
     {
         var callee = LowerExpressionToTemporary(methodCallExpression.Expression);
         var (arguments, usesVariadic) = LowerFunctionCallArgument(methodCallExpression.Argument);
@@ -2112,6 +2247,7 @@ public class LuauFrontend
                 var arguments = new List<Variable>(expressionList.Expressions.Count);
                 var usesVariadic = false;
                 var lastExpression = expressionList.Expressions.LastOrDefault();
+
                 foreach (var expr in expressionList.Expressions)
                 {
                     if (expr == lastExpression && expr is VarArgExpressionSyntax)
@@ -2130,11 +2266,13 @@ public class LuauFrontend
                         arguments.Add(LowerExpressionToTemporary(expr));
                         continue;
                     }
+
                     // var arg is the last argument of the function
                     if (expr is VarArgExpressionSyntax)
                     {
                         usesVariadic = true;
                     }
+
                     if (expr is FunctionCallExpressionSyntax functionCallExpression)
                     {
                         LowerFunctionCallExpression(functionCallExpression, [], true);
@@ -2148,8 +2286,10 @@ public class LuauFrontend
                 }
 
                 return (arguments, usesVariadic);
+
             case StringFunctionArgumentSyntax stringArgument:
                 return ([LowerExpressionToTemporary(stringArgument.Expression)], false);
+
             case TableConstructorFunctionArgumentSyntax tableCtorArgument:
                 return ([LowerExpressionToTemporary(tableCtorArgument.TableConstructor)], false);
         }
@@ -2164,6 +2304,7 @@ public class LuauFrontend
             case SyntaxKind.StringLiteralExpression:
                 _currentBlock.InstructionEmitter.LoadString((string)literalExpression.Token.Value!, destination);
                 break;
+
             case SyntaxKind.NumericalLiteralExpression:
                 // Integer-suffixed literals (`5i`) come back from Loretta as Complex
                 // (value in the imaginary part); `5LL`/`5ull` come back as long/ulong.
@@ -2172,23 +2313,32 @@ public class LuauFrontend
                     case long integerValue:
                         _currentBlock.InstructionEmitter.LoadInteger(integerValue, destination);
                         break;
+
                     case ulong unsignedValue:
                         _currentBlock.InstructionEmitter.LoadInteger((long)unsignedValue, destination);
                         break;
+
                     case System.Numerics.Complex complexValue when complexValue.Real == 0:
                         _currentBlock.InstructionEmitter.LoadInteger((long)complexValue.Imaginary, destination);
                         break;
+
                     default:
-                        _currentBlock.InstructionEmitter.LoadNumber((double)literalExpression.Token.Value!, destination);
+                        _currentBlock.InstructionEmitter.LoadNumber(
+                            (double)literalExpression.Token.Value!,
+                            destination);
                         break;
                 }
+
                 break;
+
             case SyntaxKind.NilLiteralExpression:
                 _currentBlock.InstructionEmitter.LoadNil(destination);
                 break;
+
             case SyntaxKind.TrueLiteralExpression or SyntaxKind.FalseLiteralExpression:
                 _currentBlock.InstructionEmitter.LoadBoolean((bool)literalExpression.Token.Value!, destination);
                 break;
+
             default:
                 // TODO: Switch to UnreachableException when we implement them all.
                 throw new NotImplementedException($"Literal type {literalExpression.GetType().Name} not supported.");
@@ -2329,13 +2479,16 @@ public class LuauFrontend
 
     private static ExpressionSyntax UnwrapExpression(ExpressionSyntax expression)
     {
-        return expression is ParenthesizedExpressionSyntax paren ? UnwrapExpression(paren.Expression) : expression;
+        return expression is ParenthesizedExpressionSyntax paren
+            ? UnwrapExpression(paren.Expression)
+            : expression;
     }
 
     // We must always finalize a variable, or the DFG may break!
     private Variable CreateTemporary(LuaSyntaxNode expression)
     {
         var name = expression?.GetType().Name;
+
         return new Variable($"temp_{name}_{RandomGuid()}");
     }
 

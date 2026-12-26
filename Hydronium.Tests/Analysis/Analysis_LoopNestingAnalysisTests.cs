@@ -102,6 +102,7 @@ public class Analysis_LoopNestingAnalysisTests : TestBase
         Assert.Equal(2, analysis.Headers.Count());
 
         var depths = analysis.Headers.Select(analysis.GetNestingDepth).OrderBy(d => d).ToList();
+
         Assert.Equal([1, 2], depths);
     }
 
@@ -123,6 +124,7 @@ public class Analysis_LoopNestingAnalysisTests : TestBase
         Assert.Equal(3, analysis.Headers.Count());
 
         var depths = analysis.Headers.Select(analysis.GetNestingDepth).OrderBy(d => d).ToList();
+
         Assert.Equal([1, 2, 3], depths);
     }
 
@@ -198,6 +200,7 @@ public class Analysis_LoopNestingAnalysisTests : TestBase
 
         // No block that isn't a loop header should have depth greater than the header itself
         var headerDepth = analysis.GetNestingDepth(analysis.Headers.Single());
+
         foreach (var block in entry.AssociatedClosure.Blocks)
         {
             if (!analysis.IsLoopHeader(block))
@@ -223,6 +226,7 @@ public class Analysis_LoopNestingAnalysisTests : TestBase
         foreach (var header in analysis.Headers)
         {
             var depth = analysis.GetNestingDepth(header);
+
             Assert.Equal((long)Math.Pow(10, depth), analysis.GetBlockFrequencyCost(header));
         }
 

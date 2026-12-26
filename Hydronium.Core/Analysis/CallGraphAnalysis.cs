@@ -53,14 +53,8 @@ public sealed class CallGraphAnalysis
 
             foreach (var block in closure.Blocks)
             {
-                foreach (var instruction in block.Instructions)
+                foreach (var instruction in block.LiveInstructions)
                 {
-                    // A removed instruction cannot run, so it is not a call site.
-                    if (instruction.IsDead)
-                    {
-                        continue;
-                    }
-
                     var site = CreateSite(closure, block, instruction);
 
                     if (site is not null)
@@ -131,77 +125,127 @@ public sealed class CallGraphAnalysis
     /// </summary>
     /// <param name="caller">The calling closure.</param>
     /// <returns>The call sites inside <paramref name="caller"/>.</returns>
-    public IReadOnlyList<CallSite> GetCallSites(Closure caller) => _sitesByCaller.TryGetValue(caller, out var sites) ? sites : [];
+    public IReadOnlyList<CallSite> GetCallSites(Closure caller)
+    {
+        return _sitesByCaller.TryGetValue(caller, out var sites) ? sites : [];
+    }
 
     /// <summary>
     /// The distinct closures called from <paramref name="caller"/>.
     /// </summary>
     /// <param name="caller">The calling closure.</param>
     /// <returns>The distinct closures <paramref name="caller"/> calls directly.</returns>
-    public IReadOnlyList<Closure> GetCallees(Closure caller) =>
-        [.. GetCallSites(caller).Where(site => site.IsResolved).Select(site => site.Callee!).Distinct()];
+    public IReadOnlyList<Closure> GetCallees(Closure caller)
+    {
+        return [.. GetCallSites(caller).Where(site => site.IsResolved).Select(site => site.Callee!).Distinct()];
+    }
 
     /// <summary>
     /// The distinct closures calling <paramref name="callee"/>.
     /// </summary>
     /// <param name="callee">The called closure.</param>
     /// <returns>The distinct closures calling <paramref name="callee"/>.</returns>
-    public IReadOnlyList<Closure> GetCallers(Closure callee) => _callersByCallee.TryGetValue(callee, out var callers) ? callers : [];
+    public IReadOnlyList<Closure> GetCallers(Closure callee)
+    {
+        return _callersByCallee.TryGetValue(callee, out var callers) ? callers : [];
+    }
 
     /// <summary>
     /// How many resolved call sites target <paramref name="callee"/> across the program.
     /// </summary>
     /// <param name="callee">The called closure.</param>
     /// <returns>The number of resolved call sites targeting <paramref name="callee"/>.</returns>
-    public int GetFanIn(Closure callee) => _sitesByCallee.TryGetValue(callee, out var sites) ? sites.Count : 0;
+    public int GetFanIn(Closure callee)
+    {
+        return _sitesByCallee.TryGetValue(callee, out var sites) ? sites.Count : 0;
+    }
 
     /// <summary>
     /// How many distinct closures call <paramref name="callee"/>.
     /// </summary>
     /// <param name="callee">The called closure.</param>
     /// <returns>The number of distinct closures calling <paramref name="callee"/>.</returns>
-    public int GetCallerCount(Closure callee) => GetCallers(callee).Count;
+    public int GetCallerCount(Closure callee)
+    {
+        return GetCallers(callee).Count;
+    }
 
     /// <summary>
     /// How many call sites inside <paramref name="caller"/> have no named target.
     /// </summary>
     /// <param name="caller">The closure to query.</param>
     /// <returns>The number of unresolved call sites inside <paramref name="caller"/>.</returns>
-    public int GetUnresolvedSiteCount(Closure caller) => GetCallSites(caller).Count(site => !site.IsResolved);
+    public int GetUnresolvedSiteCount(Closure caller)
+    {
+        return GetCallSites(caller).Count(site => !site.IsResolved);
+    }
 
     /// <summary>
     /// Whether <paramref name="closure"/> is used as a value, not only as the target of a call.
     /// </summary>
     /// <param name="closure">The closure to query.</param>
     /// <returns>True when the closure's address reaches code the analysis cannot name.</returns>
-    public bool IsAddressTaken(Closure closure) => _addressTaken.Contains(closure);
+    public bool IsAddressTaken(Closure closure)
+    {
+        return _addressTaken.Contains(closure);
+    }
 
     /// <summary>
     /// Whether <paramref name="closure"/> calls itself.
     /// </summary>
     /// <param name="closure">The closure to query.</param>
     /// <returns>True when a call site inside <paramref name="closure"/> targets <paramref name="closure"/>.</returns>
-    public bool HasRecursiveEdge(Closure closure) => _sitesByCallee.TryGetValue(closure, out var sites) && sites.Any(site => site.Caller == closure);
+    public bool HasRecursiveEdge(Closure closure)
+    {
+        return _sitesByCallee.TryGetValue(closure, out var sites)
+            && sites.Any(site => site.Caller == closure);
+    }
 
     private static CallSite? CreateSite(Closure closure, BasicBlock block, Instruction instruction)
     {
         switch (instruction)
         {
             case FastCallInstruction:
-                return new CallSite(closure, block, instruction, CallSiteKind.Builtin, null, UnresolvedCalleeReason.None, false);
+                return new CallSite(
+                    closure,
+                    block,
+                    instruction,
+                    CallSiteKind.Builtin,
+                    null,
+                    UnresolvedCalleeReason.None,
+                    false);
+
             case NameCallInstruction:
-                return new CallSite(closure, block, instruction, CallSiteKind.Method, null, UnresolvedCalleeReason.CalleeIsMethod, false);
+                return new CallSite(
+                    closure,
+                    block,
+                    instruction,
+                    CallSiteKind.Method,
+                    null,
+                    UnresolvedCalleeReason.CalleeIsMethod,
+                    false);
+
             case CallInstruction call:
                 var resolved = CalleeResolution.Resolve(closure, call);
 
                 if (resolved.IsResolved)
                 {
-                    return new CallSite(closure, block, instruction, CallSiteKind.Direct, resolved.Callee, resolved.Reason, resolved.IsCrossClosure);
+                    return new CallSite(
+                        closure,
+                        block,
+                        instruction,
+                        CallSiteKind.Direct,
+                        resolved.Callee,
+                        resolved.Reason,
+                        resolved.IsCrossClosure);
                 }
 
-                var kind = resolved.Reason is UnresolvedCalleeReason.CalleeIsGlobal ? CallSiteKind.Builtin : CallSiteKind.Unresolved;
+                var kind = resolved.Reason is UnresolvedCalleeReason.CalleeIsGlobal
+                    ? CallSiteKind.Builtin
+                    : CallSiteKind.Unresolved;
 
                 return new CallSite(closure, block, instruction, kind, null, resolved.Reason, false);
+
             default:
                 return null;
         }
@@ -217,7 +261,10 @@ public sealed class CallGraphAnalysis
             || !IsOnlyUsedAsCallee(load.Destination, [], []);
     }
 
-    private static bool IsOnlyUsedAsCallee(Variable value, HashSet<Variable> visitedVariables, HashSet<Cell> visitedCells)
+    private static bool IsOnlyUsedAsCallee(
+        Variable value,
+        HashSet<Variable> visitedVariables,
+        HashSet<Cell> visitedCells)
     {
         if (!visitedVariables.Add(value))
         {
@@ -230,6 +277,7 @@ public sealed class CallGraphAnalysis
             {
                 case CallInstruction call when ReferenceEquals(call.Callee, value):
                     continue;
+
                 case SetLocalInstruction copy when ReferenceEquals(copy.Source, value):
                     if (!IsOnlyUsedAsCallee(copy.Destination, visitedVariables, visitedCells))
                     {
@@ -237,6 +285,7 @@ public sealed class CallGraphAnalysis
                     }
 
                     continue;
+
                 case SetCellInstruction store when ReferenceEquals(store.Value, value):
                     if (!IsTrackedCell(store.Cell, visitedVariables, visitedCells))
                     {
@@ -244,6 +293,7 @@ public sealed class CallGraphAnalysis
                     }
 
                     continue;
+
                 default:
                     return false;
             }
@@ -270,9 +320,11 @@ public sealed class CallGraphAnalysis
             {
                 case LoadNilInstruction:
                     continue;
+
                 case LoadClosureInstruction closure when stored is null:
                     stored = closure;
                     continue;
+
                 default:
                     return false;
             }
@@ -289,6 +341,7 @@ public sealed class CallGraphAnalysis
             {
                 case SetCellInstruction:
                     continue;
+
                 case LoadCellInstruction load:
                     if (!IsOnlyUsedAsCallee(load.Destination, visitedVariables, visitedCells))
                     {
@@ -296,6 +349,7 @@ public sealed class CallGraphAnalysis
                     }
 
                     continue;
+
                 default:
                     return false;
             }

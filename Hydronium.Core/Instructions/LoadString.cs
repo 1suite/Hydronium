@@ -7,6 +7,7 @@ public sealed class LoadStringInstruction(string value, Variable destination, Ba
     : Instruction(block), IConstantInstruction, IAssignationInstruction, ICseCandidateInstruction
 {
     object? IConstantInstruction.Value => Value;
+
     /// <summary>
     /// The constant value.
     /// </summary>
@@ -18,7 +19,10 @@ public sealed class LoadStringInstruction(string value, Variable destination, Ba
     public Variable Destination { get; set; } = destination;
 
     /// <inheritdoc/>
-    protected override LoadStringInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override LoadStringInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new LoadStringInstruction(Value, MapVariable(variables, Destination), parent);
     }
@@ -39,5 +43,8 @@ public sealed class LoadStringInstruction(string value, Variable destination, Ba
     /// The CSE key identifying this constant.
     /// </summary>
     /// <returns>The CSE key identifying this instruction/constant.</returns>
-    public CseKey GetCseKey() => new(typeof(LoadStringInstruction), Value);
+    public CseKey GetCseKey()
+    {
+        return new(typeof(LoadStringInstruction), Value);
+    }
 }

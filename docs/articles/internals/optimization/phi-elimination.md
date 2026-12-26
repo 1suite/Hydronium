@@ -8,7 +8,7 @@ Two phases:
 2. **Simplification**, per phi back-to-front:
    - no candidates: replaced by a `LoadNilInstruction`;
    - all candidates self-references: removed;
-   - all non-self candidates canonicalize (`GetCanonicalVariable`) to a single value: the phi becomes a `SetLocalInstruction(value, destination)` (or a `LoadNil` when the value is the destination itself).
+   - all non-self candidates canonicalize (`GetCanonicalVariable`) to a single value: the phi becomes a `SetLocalInstruction(value, destination, block)` (or a `LoadNil` when the value is the destination itself).
 
 Finally `ReorderPhis` re-groups the surviving phis at the top of their block.
 

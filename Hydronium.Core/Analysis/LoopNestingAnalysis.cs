@@ -19,7 +19,10 @@ public sealed class LoopNestingAnalysis
     /// Builds nesting depths for <paramref name="closure"/>, computing dominators itself.
     /// </summary>
     /// <param name="closure">The closure to analyze.</param>
-    public LoopNestingAnalysis(Closure closure) : this(closure, new DominatorAnalysis(closure)) { }
+    public LoopNestingAnalysis(Closure closure)
+        : this(closure, new DominatorAnalysis(closure))
+    {
+    }
 
     /// <summary>
     /// Builds nesting depths for <paramref name="closure"/> using precomputed <paramref name="dominators"/>.
@@ -51,7 +54,10 @@ public sealed class LoopNestingAnalysis
     /// </summary>
     /// <param name="block">The block to query.</param>
     /// <returns>The number of loops containing <paramref name="block"/>.</returns>
-    public int GetNestingDepth(BasicBlock block) => _nestingDepth.TryGetValue(block, out var depth) ? depth : 0;
+    public int GetNestingDepth(BasicBlock block)
+    {
+        return _nestingDepth.TryGetValue(block, out var depth) ? depth : 0;
+    }
 
     // Cost multiples ~10x per nesting level.
     /// <summary>
@@ -59,7 +65,10 @@ public sealed class LoopNestingAnalysis
     /// </summary>
     /// <param name="block">The block to query.</param>
     /// <returns>The frequency cost of <paramref name="block"/> (~10x per nesting level).</returns>
-    public long GetBlockFrequencyCost(BasicBlock block) => (long)Math.Pow(10, _nestingDepth.GetValueOrDefault(block));
+    public long GetBlockFrequencyCost(BasicBlock block)
+    {
+        return (long)Math.Pow(10, _nestingDepth.GetValueOrDefault(block));
+    }
 
     // Cost multiples ~10x per nesting level.
     /// <summary>
@@ -67,12 +76,18 @@ public sealed class LoopNestingAnalysis
     /// </summary>
     /// <param name="block">The block to query.</param>
     /// <returns>The instruction cost of <paramref name="block"/> scaled by its nesting frequency.</returns>
-    public long GetBlockCost(BasicBlock block) => block.Instructions.Sum(instruction => instruction.Cost) * (long)Math.Pow(10, GetNestingDepth(block));
+    public long GetBlockCost(BasicBlock block)
+    {
+        return block.LiveInstructions.Sum(instruction => instruction.Cost) * (long)Math.Pow(10, GetNestingDepth(block));
+    }
 
     /// <summary>
     /// Whether <paramref name="block"/> is a loop header.
     /// </summary>
     /// <param name="block">The block to test.</param>
     /// <returns>Whether <paramref name="block"/> is a loop header.</returns>
-    public bool IsLoopHeader(BasicBlock block) => Headers.Contains(block);
+    public bool IsLoopHeader(BasicBlock block)
+    {
+        return Headers.Contains(block);
+    }
 }

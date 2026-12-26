@@ -110,6 +110,7 @@ public class Optimization_DeadCodeElimination : TestBase
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
         var arg = Assert.Single(returnInstruction.Arguments);
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(arg.GetRootWriteLocation());
+
         Assert.Equal(1d, loadNumberInstruction.Value);
     }
 
@@ -159,6 +160,7 @@ public class Optimization_DeadCodeElimination : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 0d);
     }
 
@@ -178,15 +180,20 @@ public class Optimization_DeadCodeElimination : TestBase
         foreach (var block in closure.Blocks)
         {
             var isEmptyHusk = block.Instructions.Count == 0 && block.Terminator is null;
-            Assert.False(isEmptyHusk, "Found an orphaned empty block with no terminator still registered in the closure.");
+
+            Assert.False(
+                isEmptyHusk,
+                "Found an orphaned empty block with no terminator still registered in the closure.");
         }
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 0d);
 
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
         var arg = Assert.Single(returnInstruction.Arguments);
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(arg.GetRootWriteLocation());
+
         Assert.Equal(1d, loadNumberInstruction.Value);
     }
 
@@ -204,11 +211,13 @@ public class Optimization_DeadCodeElimination : TestBase
 
         var visited = new HashSet<BasicBlock>();
         var queue = new Queue<BasicBlock>();
+
         queue.Enqueue(entry);
 
         while (queue.Count > 0)
         {
             var block = queue.Dequeue();
+
             if (!visited.Add(block))
             {
                 continue;
@@ -241,6 +250,7 @@ public class Optimization_DeadCodeElimination : TestBase
     ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 1d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 2d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 3d);
@@ -248,12 +258,14 @@ public class Optimization_DeadCodeElimination : TestBase
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
         var arg = Assert.Single(returnInstruction.Arguments);
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction sl)
         {
             root = sl.Source.GetRootWriteLocation();
         }
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(root);
+
         Assert.Equal(4d, loadNumberInstruction.Value);
     }
 
@@ -275,6 +287,7 @@ public class Optimization_DeadCodeElimination : TestBase
     ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 1d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 2d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 4d);
@@ -282,12 +295,14 @@ public class Optimization_DeadCodeElimination : TestBase
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
         var arg = Assert.Single(returnInstruction.Arguments);
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction sl)
         {
             root = sl.Source.GetRootWriteLocation();
         }
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(root);
+
         Assert.Equal(3d, loadNumberInstruction.Value);
     }
 
@@ -308,6 +323,7 @@ public class Optimization_DeadCodeElimination : TestBase
     ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         for (double dead = 1; dead <= 5; dead++)
         {
             Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == dead);
@@ -318,12 +334,14 @@ public class Optimization_DeadCodeElimination : TestBase
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
         var arg = Assert.Single(returnInstruction.Arguments);
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction sl)
         {
             root = sl.Source.GetRootWriteLocation();
         }
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(root);
+
         Assert.Equal(6d, loadNumberInstruction.Value);
     }
 
@@ -391,7 +409,9 @@ public class Optimization_DeadCodeElimination : TestBase
                 {
                     Assert.All(
                         block.Predecessors,
-                        predecessor => Assert.Contains(phi.Candidates, candidate => candidate.Predecessor == predecessor)
+                        predecessor => Assert.Contains(
+                            phi.Candidates,
+                            candidate => candidate.Predecessor == predecessor)
                     );
                     Assert.All(
                         phi.Candidates,
@@ -400,17 +420,20 @@ public class Optimization_DeadCodeElimination : TestBase
                 }
             }
         }
-    }
+    }
+
 
     private static IEnumerable<Closure> GetAllClosures(Closure root)
     {
         var visited = new HashSet<Closure>();
         var queue = new Queue<Closure>();
+
         queue.Enqueue(root);
 
         while (queue.Count > 0)
         {
             var closure = queue.Dequeue();
+
             if (!visited.Add(closure))
             {
                 continue;

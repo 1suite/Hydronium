@@ -54,7 +54,9 @@ public class LuauEmitter_ExtensionTests : TestBase
         Insert(ir);
 
         var emitted = new LuauEmitter()
-            .RegisterInstructionWriter<Instruction>((writer, _) => writer.WriteCustomCall("__base_hash", [], []))
+            .RegisterInstructionWriter<Instruction>((
+                writer,
+                _) => writer.WriteCustomCall("__base_hash", [], []))
             .Emit(ir.RootClosure);
 
         Assert.Contains("__base_hash(", emitted);
@@ -95,8 +97,16 @@ public class LuauEmitter_ExtensionTests : TestBase
 
         public Variable Destination { get; set; } = destination;
 
-        protected override Instruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent) =>
-            new HashInstruction(MapVariable(variables, Plaintext), MapVariable(variables, Destination), parent);
+        protected override Instruction CloneCore(
+            Dictionary<Variable, Variable> variables,
+            Dictionary<BasicBlock, BasicBlock> blocks,
+            BasicBlock parent)
+        {
+            return new HashInstruction(
+                MapVariable(variables, Plaintext),
+                MapVariable(variables, Destination),
+                parent);
+        }
 
         public override void PatchOperands(Variable old, Variable @new)
         {

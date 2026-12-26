@@ -10,6 +10,7 @@ public sealed class LoadCellInstruction(Cell cell, Variable destination, BasicBl
     /// The captured cell being read.
     /// </summary>
     public Cell Cell { get; } = cell;
+
     /// <summary>
     /// The variable receiving the value.
     /// </summary>
@@ -19,11 +20,18 @@ public sealed class LoadCellInstruction(Cell cell, Variable destination, BasicBl
     public override int Cost => 3;
 
     /// <inheritdoc/>
-    protected override Instruction? CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
-        => new LoadCellInstruction(Cell, MapVariable(variables, Destination), parent);
+    protected override Instruction? CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
+    {
+        return new LoadCellInstruction(Cell, MapVariable(variables, Destination), parent);
+    }
 
     /// <inheritdoc/>
-    public override void PatchOperands(Variable old, Variable @new) { }
+    public override void PatchOperands(Variable old, Variable @new)
+    {
+    }
 
     /// <inheritdoc/>
     public override void RemoveAllReadLocations()

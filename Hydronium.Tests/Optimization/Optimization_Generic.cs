@@ -79,6 +79,7 @@ public class Optimization_Generic : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
+
         Assert.True(returnInstruction.UsesVariadic);
     }
 
@@ -144,6 +145,7 @@ public class Optimization_Generic : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
+
         Assert.Single(returnInstruction.Arguments);
     }
 
@@ -166,6 +168,7 @@ public class Optimization_Generic : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
+
         Assert.Single(returnInstruction.Arguments);
     }
 
@@ -185,6 +188,7 @@ public class Optimization_Generic : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
+
         Assert.Single(returnInstruction.Arguments);
     }
 
@@ -206,6 +210,7 @@ public class Optimization_Generic : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 1d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 2d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 4d);
@@ -213,6 +218,7 @@ public class Optimization_Generic : TestBase
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
         var arg = Assert.Single(returnInstruction.Arguments);
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(arg.GetRootWriteLocation());
+
         Assert.Equal(3d, loadNumberInstruction.Value);
     }
 
@@ -241,6 +247,7 @@ public class Optimization_Generic : TestBase
         }
 
         var returnInstruction = Assert.IsType<ReturnInstruction>(allInstructions.Single(i => i is ReturnInstruction));
+
         Assert.Single(returnInstruction.Arguments);
     }
 
@@ -262,6 +269,7 @@ public class Optimization_Generic : TestBase
     ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 1d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 2d);
         Assert.DoesNotContain(allInstructions, i => i is LoadNumberInstruction ln && ln.Value == 4d);
@@ -271,12 +279,14 @@ public class Optimization_Generic : TestBase
 
 
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction setLocal)
         {
             root = setLocal.Source.GetRootWriteLocation();
         }
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(root);
+
         Assert.Equal(3d, loadNumberInstruction.Value);
     }
 
@@ -297,12 +307,14 @@ public class Optimization_Generic : TestBase
         var arg = Assert.Single(returnInstruction.Arguments);
 
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction sl)
         {
             root = sl.Source.GetRootWriteLocation();
         }
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(root);
+
         Assert.Equal(42d, loadNumberInstruction.Value);
     }
 
@@ -325,12 +337,14 @@ public class Optimization_Generic : TestBase
         var arg = Assert.Single(returnInstruction.Arguments);
 
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction sl)
         {
             root = sl.Source.GetRootWriteLocation();
         }
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(root);
+
         Assert.Equal(7d, loadNumberInstruction.Value);
     }
 
@@ -355,6 +369,7 @@ public class Optimization_Generic : TestBase
 
         // The value must remain a phi (or a setlocal from a phi) since it's runtime-dependent
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction sl)
         {
             root = sl.Source.GetRootWriteLocation();
@@ -380,6 +395,7 @@ public class Optimization_Generic : TestBase
         var arg = Assert.Single(returnInstruction.Arguments);
 
         var root = arg.GetRootWriteLocation();
+
         Assert.False(root is LoadNumberInstruction,
             "Loop-carried sum should not be folded to a constant.");
     }
@@ -402,6 +418,7 @@ public class Optimization_Generic : TestBase
         var arg = Assert.Single(returnInstruction.Arguments);
 
         var root = arg.GetRootWriteLocation();
+
         while (root is SetLocalInstruction sl)
         {
             root = sl.Source.GetRootWriteLocation();
@@ -409,7 +426,9 @@ public class Optimization_Generic : TestBase
 
         // x should never become nil
         Assert.False(root is LoadNilInstruction, "x should not be nil after a trivial loop.");
+
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(root);
+
         Assert.Equal(5d, loadNumberInstruction.Value);
     }
 
@@ -429,6 +448,7 @@ public class Optimization_Generic : TestBase
 
         // We just verify no crash and a valid return exists
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.Contains(allInstructions, i => i is ReturnInstruction);
     }
 
@@ -448,6 +468,7 @@ public class Optimization_Generic : TestBase
     ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is JumpIfInstruction);
     }
 }

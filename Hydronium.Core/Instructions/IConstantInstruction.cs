@@ -27,6 +27,7 @@ public interface IConstantInstruction
         var blockMap = new Dictionary<BasicBlock, BasicBlock> { [instruction.Parent] = block };
 
         var cloned = instruction.Clone(variableMap, blockMap, block);
+
         return (IConstantInstruction)cloned!;
     }
 }

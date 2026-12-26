@@ -32,7 +32,8 @@ public class CommonSubexpressionEliminationPass : IMutationPass
                 }
 
                 // Must be both a candidate and produce a destination
-                if (instruction is not ICseCandidateInstruction candidate || instruction is not IAssignationInstruction assignation)
+                if (instruction is not ICseCandidateInstruction candidate
+                    || instruction is not IAssignationInstruction assignation)
                 {
                     continue;
                 }
@@ -57,6 +58,7 @@ public class CommonSubexpressionEliminationPass : IMutationPass
                 available[key] = new AvailableExpression(assignation.Destination, DependsOnTableContents(candidate));
             }
         }
+
         return changed;
     }
 

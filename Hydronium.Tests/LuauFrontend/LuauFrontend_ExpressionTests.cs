@@ -35,9 +35,13 @@ public class LuauFrontend_ExpressionTests : TestBase
         var block = ParseAndLower(source);
         var instructions = block.Instructions.Where(i => i is not ReturnInstruction).ToList();
 
-        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(instructions.Single(instruction => instruction is SetLocalInstruction setLocalInstruction && setLocalInstruction.Destination.Name == variableName));
+        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(
+            instructions.Single(instruction =>
+                instruction is SetLocalInstruction setLocalInstruction
+                && setLocalInstruction.Destination.Name == variableName));
 
         var unaryInstruction = Assert.IsType<UnaryInstruction>(setLocalInstruction.Source.GetWriteLocation());
+
         Assert.Equal(expectedOperator, unaryInstruction.Operator);
 
         switch (expectedOperandValue)
@@ -46,10 +50,12 @@ public class LuauFrontend_ExpressionTests : TestBase
                 Assert.Equal(d, Assert.IsType<LoadNumberInstruction>(
                     unaryInstruction.Operand.GetWriteLocation()).Value);
                 break;
+
             case bool b:
                 Assert.Equal(b, Assert.IsType<LoadBooleanInstruction>(
                     unaryInstruction.Operand.GetWriteLocation()).Value);
                 break;
+
             case string s:
                 Assert.Equal(s, Assert.IsType<LoadStringInstruction>(
                     unaryInstruction.Operand.GetWriteLocation()).Value);
@@ -85,16 +91,22 @@ public class LuauFrontend_ExpressionTests : TestBase
         var block = ParseAndLower(source);
         var instructions = block.Instructions.Where(i => i is not ReturnInstruction).ToList();
 
-        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(instructions.Single(instruction => instruction is SetLocalInstruction setLocalInstruction && setLocalInstruction.Destination.Name == variableName));
+        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(
+            instructions.Single(instruction =>
+                instruction is SetLocalInstruction setLocalInstruction
+                && setLocalInstruction.Destination.Name == variableName));
 
         var binaryInstruction = Assert.IsType<BinaryInstruction>(setLocalInstruction.Source.GetWriteLocation());
+
         Assert.Equal(expectedOperator, binaryInstruction.Operator);
+
         switch (leftValue)
         {
             case double d:
                 Assert.Equal(d, Assert.IsType<LoadNumberInstruction>(
                     binaryInstruction.Left.GetWriteLocation()).Value);
                 break;
+
             case bool b:
                 Assert.Equal(b, Assert.IsType<LoadBooleanInstruction>(
                     binaryInstruction.Left.GetWriteLocation()).Value);
@@ -107,6 +119,7 @@ public class LuauFrontend_ExpressionTests : TestBase
                 Assert.Equal(d, Assert.IsType<LoadNumberInstruction>(
                     binaryInstruction.Right.GetWriteLocation()).Value);
                 break;
+
             case bool b:
                 Assert.Equal(b, Assert.IsType<LoadBooleanInstruction>(
                     binaryInstruction.Right.GetWriteLocation()).Value);
@@ -131,7 +144,10 @@ public class LuauFrontend_ExpressionTests : TestBase
         var block = ParseAndLower(source);
         var instructions = block.Instructions.Where(i => i is not ReturnInstruction).ToList();
 
-        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(instructions.Single(instruction => instruction is SetLocalInstruction setLocalInstruction && setLocalInstruction.Destination.Name == "a"));
+        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(
+            instructions.Single(instruction =>
+                instruction is SetLocalInstruction setLocalInstruction
+                && setLocalInstruction.Destination.Name == "a"));
 
         var getTableInstruction = Assert.IsType<GetTableInstruction>(setLocalInstruction.Source.GetWriteLocation());
 
@@ -160,10 +176,14 @@ public class LuauFrontend_ExpressionTests : TestBase
         var block = ParseAndLower(source);
         var allInstructions = block.Instructions.Where(i => i is not ReturnInstruction).ToList();
 
-        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(allInstructions.Single(instruction => instruction is SetLocalInstruction setLocalInstruction && setLocalInstruction.Destination.Name == "a"));
+        var setLocalInstruction = Assert.IsType<SetLocalInstruction>(
+            allInstructions.Single(instruction =>
+                instruction is SetLocalInstruction setLocalInstruction
+                && setLocalInstruction.Destination.Name == "a"));
 
         var getTableInstruction = Assert.IsType<GetTableInstruction>(setLocalInstruction.Source.GetWriteLocation());
         var getGlobalInstruction = Assert.IsType<GetGlobalInstruction>(getTableInstruction.Table.GetWriteLocation());
+
         Assert.Equal(tableName, getGlobalInstruction.Global);
 
         switch (keyValue)
@@ -172,6 +192,7 @@ public class LuauFrontend_ExpressionTests : TestBase
                 Assert.Equal(d, Assert.IsType<LoadNumberInstruction>(
                     getTableInstruction.Key.GetWriteLocation()).Value);
                 break;
+
             case string s:
                 Assert.Equal(s, Assert.IsType<LoadStringInstruction>(
                     getTableInstruction.Key.GetWriteLocation()).Value);
@@ -192,9 +213,11 @@ public class LuauFrontend_ExpressionTests : TestBase
         var phiInstruction = Assert.IsType<PhiInstruction>(
             allInstructions.Single(i => i is PhiInstruction)
         );
+
         Assert.Equal(2, phiInstruction.Candidates.Count);
 
         var conditionLoad = Assert.IsType<LoadBooleanInstruction>(jumpIfInstruction.Condition.GetWriteLocation());
+
         Assert.True(conditionLoad.Value);
 
         var mergedValues = phiInstruction.Candidates
@@ -221,11 +244,13 @@ public class LuauFrontend_ExpressionTests : TestBase
         var firstCond = Assert.IsType<GetGlobalInstruction>(
             firstJump.Condition.GetWriteLocation()
         );
+
         Assert.Equal("a", firstCond.Global);
 
         var secondCond = Assert.IsType<GetGlobalInstruction>(
             secondJump.Condition.GetWriteLocation()
         );
+
         Assert.Equal("b", secondCond.Global);
 
         var phi = Assert.IsType<PhiInstruction>(
@@ -258,12 +283,18 @@ public class LuauFrontend_ExpressionTests : TestBase
        new[] { "h", "i" },
        new[] { "g" }
     )]
-    public void Lower_IdentifierName_ShouldCopyOverValue(string source, string[] localNames, string[] globalNames)
+    public void Lower_IdentifierName_ShouldCopyOverValue(
+        string source,
+        string[] localNames,
+        string[] globalNames)
     {
         var block = ParseAndLower(source);
 
 
-        var callInstruction = (CallInstruction)block.Instructions.Where(instruction => instruction is CallInstruction).First();
+        var callInstruction = (CallInstruction)block.Instructions
+            .Where(instruction => instruction is CallInstruction)
+            .First();
+
         var (globalIndex, localIndex) = (0, 0);
 
         Assert.Equal(globalNames.Length + localNames.Length, callInstruction.Arguments.Count);
@@ -275,11 +306,13 @@ public class LuauFrontend_ExpressionTests : TestBase
             if (writeLocation is GetGlobalInstruction getGlobalInstruction) // Global temporary
             {
                 Assert.Equal(globalNames[globalIndex], getGlobalInstruction.Global);
+
                 globalIndex++;
                 continue;
             }
 
             Assert.Equal(localNames[localIndex], ((SetLocalInstruction)writeLocation).Source.Name);
+
             localIndex++;
         }
     }

@@ -42,6 +42,7 @@ public class ConstantFoldingPass : IMutationPass
                     }
                 }
             }
+
             changed |= anyChanged;
         } while (anyChanged);
 
@@ -78,23 +79,40 @@ public class ConstantFoldingPass : IMutationPass
             // We can't apply multiplication by 0 optimization as Floats may be NaN, and NaN * 0 is NaN, not 0.
             folded = (leftWriteLocation, binaryInstruction.Operator, rightWriteLocation) switch
             {
-                (LoadNumberInstruction l, Operator.Plus, LoadNumberInstruction r) => new LoadNumberInstruction(l.Value + r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.Minus, LoadNumberInstruction r) => new LoadNumberInstruction(l.Value - r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.Multiply, LoadNumberInstruction r) => new LoadNumberInstruction(l.Value * r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.Divide, LoadNumberInstruction r) => new LoadNumberInstruction(l.Value / r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.FloorDivide, LoadNumberInstruction r) => new LoadNumberInstruction(Math.Floor(l.Value / r.Value), binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.Pow, LoadNumberInstruction r) => new LoadNumberInstruction(Math.Pow(l.Value, r.Value), binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.Mod, LoadNumberInstruction r) => new LoadNumberInstruction(l.Value % r.Value, binaryInstruction.Destination, block),
-                (LoadStringInstruction l, Operator.Concat, LoadStringInstruction r) => new LoadStringInstruction(l.Value + r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.Concat, LoadStringInstruction r) => new LoadStringInstruction(LuauNumberText.FromDouble(l.Value) + r.Value, binaryInstruction.Destination, block),
-                (LoadStringInstruction l, Operator.Concat, LoadNumberInstruction r) => new LoadStringInstruction(l.Value + LuauNumberText.FromDouble(r.Value), binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.Concat, LoadNumberInstruction r) => new LoadStringInstruction(LuauNumberText.FromDouble(l.Value) + LuauNumberText.FromDouble(r.Value), binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.EqualEqual, LoadNumberInstruction r) => new LoadBooleanInstruction(l.Value == r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.NotEqual, LoadNumberInstruction r) => new LoadBooleanInstruction(l.Value != r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.GreaterThan, LoadNumberInstruction r) => new LoadBooleanInstruction(l.Value > r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.GreaterThanOrEqual, LoadNumberInstruction r) => new LoadBooleanInstruction(l.Value >= r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.LessThan, LoadNumberInstruction r) => new LoadBooleanInstruction(l.Value < r.Value, binaryInstruction.Destination, block),
-                (LoadNumberInstruction l, Operator.LessThanOrEqual, LoadNumberInstruction r) => new LoadBooleanInstruction(l.Value <= r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Plus, LoadNumberInstruction r) =>
+                    new LoadNumberInstruction(l.Value + r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Minus, LoadNumberInstruction r) =>
+                    new LoadNumberInstruction(l.Value - r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Multiply, LoadNumberInstruction r) =>
+                    new LoadNumberInstruction(l.Value * r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Divide, LoadNumberInstruction r) =>
+                    new LoadNumberInstruction(l.Value / r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.FloorDivide, LoadNumberInstruction r) =>
+                    new LoadNumberInstruction(Math.Floor(l.Value / r.Value), binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Pow, LoadNumberInstruction r) =>
+                    new LoadNumberInstruction(Math.Pow(l.Value, r.Value), binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Mod, LoadNumberInstruction r) =>
+                    new LoadNumberInstruction(l.Value % r.Value, binaryInstruction.Destination, block),
+                (LoadStringInstruction l, Operator.Concat, LoadStringInstruction r) =>
+                    new LoadStringInstruction(l.Value + r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Concat, LoadStringInstruction r) =>
+                    new LoadStringInstruction(LuauNumberText.FromDouble(l.Value) + r.Value, binaryInstruction.Destination, block),
+                (LoadStringInstruction l, Operator.Concat, LoadNumberInstruction r) =>
+                    new LoadStringInstruction(l.Value + LuauNumberText.FromDouble(r.Value), binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.Concat, LoadNumberInstruction r) =>
+                    new LoadStringInstruction(LuauNumberText.FromDouble(l.Value) + LuauNumberText.FromDouble(r.Value), binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.EqualEqual, LoadNumberInstruction r) =>
+                    new LoadBooleanInstruction(l.Value == r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.NotEqual, LoadNumberInstruction r) =>
+                    new LoadBooleanInstruction(l.Value != r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.GreaterThan, LoadNumberInstruction r) =>
+                    new LoadBooleanInstruction(l.Value > r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.GreaterThanOrEqual, LoadNumberInstruction r) =>
+                    new LoadBooleanInstruction(l.Value >= r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.LessThan, LoadNumberInstruction r) =>
+                    new LoadBooleanInstruction(l.Value < r.Value, binaryInstruction.Destination, block),
+                (LoadNumberInstruction l, Operator.LessThanOrEqual, LoadNumberInstruction r) =>
+                    new LoadBooleanInstruction(l.Value <= r.Value, binaryInstruction.Destination, block),
                 _ => null
             };
         }
@@ -129,7 +147,9 @@ public class ConstantFoldingPass : IMutationPass
                     {
                         folded = rightWriteLocation?.Clone(binaryInstruction.Destination, block);
                     }
+
                     break;
+
                 case Operator.And:
                     // The result is the selected operand, not a boolean: a falsy LHS
                     // yields the LHS, a truthy LHS yields the RHS. With an unknown
@@ -143,19 +163,29 @@ public class ConstantFoldingPass : IMutationPass
                     {
                         folded = rightWriteLocation?.Clone(binaryInstruction.Destination, block);
                     }
+
                     break;
+
                 case Operator.EqualEqual:
-                    if (leftTruthiness != Truthiness.Unknown && rightTruthiness != Truthiness.Unknown && leftTruthiness != rightTruthiness)
+                    if (leftTruthiness != Truthiness.Unknown
+                        && rightTruthiness != Truthiness.Unknown
+                        && leftTruthiness != rightTruthiness)
                     {
                         folded = new LoadBooleanInstruction(false, binaryInstruction.Destination, block);
                     }
+
                     break;
+
                 case Operator.NotEqual:
-                    if (leftTruthiness != Truthiness.Unknown && rightTruthiness != Truthiness.Unknown && leftTruthiness != rightTruthiness)
+                    if (leftTruthiness != Truthiness.Unknown
+                        && rightTruthiness != Truthiness.Unknown
+                        && leftTruthiness != rightTruthiness)
                     {
                         folded = new LoadBooleanInstruction(true, binaryInstruction.Destination, block);
                     }
+
                     break;
+
                 case Operator.GreaterThan
                     when (leftValue is INumber<long> || leftValue is INumber<double>)
                     && (rightValue is INumber<long> || rightValue is INumber<double>):
@@ -165,6 +195,7 @@ public class ConstantFoldingPass : IMutationPass
                         block
                     );
                     break;
+
                 case Operator.GreaterThanOrEqual
                     when (leftValue is INumber<long> || leftValue is INumber<double>)
                     && (rightValue is INumber<long> || rightValue is INumber<double>):
@@ -174,6 +205,7 @@ public class ConstantFoldingPass : IMutationPass
                         block
                     );
                     break;
+
                 case Operator.LessThan
                     when (leftValue is INumber<long> || leftValue is INumber<double>)
                     && (rightValue is INumber<long> || rightValue is INumber<double>):
@@ -183,6 +215,7 @@ public class ConstantFoldingPass : IMutationPass
                         block
                     );
                     break;
+
                 case Operator.LessThanOrEqual
                     when (leftValue is INumber<long> || leftValue is INumber<double>)
                     && (rightValue is INumber<long> || rightValue is INumber<double>):
@@ -192,6 +225,7 @@ public class ConstantFoldingPass : IMutationPass
                         block
                     );
                     break;
+
                 default:
                     break;
             }
@@ -235,10 +269,12 @@ public class ConstantFoldingPass : IMutationPass
 
         IConstantInstruction? folded = (unaryInstruction.Operator, operand) switch
         {
-            (Operator.Minus, LoadNumberInstruction n) => new LoadNumberInstruction(-n.Value, unaryInstruction.Destination, block),
+            (Operator.Minus, LoadNumberInstruction n) =>
+                new LoadNumberInstruction(-n.Value, unaryInstruction.Destination, block),
             (Operator.Not, { } op) => new LoadBooleanInstruction(
                 !(op.Value is not null && op.Value is not false), unaryInstruction.Destination, block),
-            (Operator.Length, LoadStringInstruction s) => new LoadNumberInstruction(s.Value!.Length, unaryInstruction.Destination, block),
+            (Operator.Length, LoadStringInstruction s) =>
+                new LoadNumberInstruction(s.Value!.Length, unaryInstruction.Destination, block),
             _ => null
         };
 
@@ -273,6 +309,7 @@ public class ConstantFoldingPass : IMutationPass
 
                 // Lhs and Rhs are falsy
                 return Truthiness.Falsy;
+
             case Operator.And:
                 if (leftTruthiness == Truthiness.Falsy || rightTruthiness == Truthiness.Falsy)
                 {
@@ -285,6 +322,7 @@ public class ConstantFoldingPass : IMutationPass
                 }
 
                 return Truthiness.Unknown;
+
             case Operator.EqualEqual:
             case Operator.NotEqual:
             case Operator.GreaterThan:
@@ -358,16 +396,22 @@ public class ConstantFoldingPass : IMutationPass
         {
             case LoadIntegerInstruction:
                 return Truthiness.Truthy;
+
             case LoadStringInstruction:
                 return Truthiness.Truthy;
+
             case LoadNumberInstruction:
                 return Truthiness.Truthy;
+
             case LoadClosureInstruction:
                 return Truthiness.Truthy;
+
             case LoadNilInstruction:
                 return Truthiness.Falsy;
+
             case LoadBooleanInstruction loadBooleanInstruction:
                 return loadBooleanInstruction.Value ? Truthiness.Truthy : Truthiness.Falsy;
+
             // TODO: Incorrectly optimizing Unary and Binary instructions WILL HAVE side effects (metatables, etc.)
             // We need to make this another optimization level
             case BinaryInstruction binaryInstruction:
@@ -385,6 +429,7 @@ public class ConstantFoldingPass : IMutationPass
                         case Operator.Concat:
                         case Operator.Length:
                             return Truthiness.Truthy; // Binary operations (except for boolean circuits) always return truthy values, assuming no metatables !!
+
                         case Operator.Or:
                         case Operator.EqualEqual:
                         case Operator.NotEqual:
@@ -394,12 +439,14 @@ public class ConstantFoldingPass : IMutationPass
                         case Operator.LessThanOrEqual:
                         case Operator.And:
                             return GetBooleanBinaryCircuitTruthiness(binaryInstruction);
+
                         default:
                             throw new UnreachableException(); // "Not" is not a binary operator
                     }
 #pragma warning restore IDE0066
                     throw new UnreachableException();
                 }
+
             case UnaryInstruction unaryInstruction:
                 {
                     var operandTruthiness = GetVariableTruthiness(unaryInstruction.Operand);
@@ -407,7 +454,10 @@ public class ConstantFoldingPass : IMutationPass
                     switch (unaryInstruction.Operator)
                     {
                         case Operator.Minus:
-                            return operandTruthiness == Truthiness.Falsy ? Truthiness.Falsy : Truthiness.Truthy; // Negating a falsy value will still be falsy, but negating a truthy value will still be truthy, assuming no metatables !!
+                            return operandTruthiness == Truthiness.Falsy
+                                ? Truthiness.Falsy
+                                : Truthiness.Truthy; // Negating a falsy value will still be falsy, but negating a truthy value will still be truthy, assuming no metatables !!
+
                         case Operator.Not:
                             return operandTruthiness switch
                             {
@@ -416,13 +466,16 @@ public class ConstantFoldingPass : IMutationPass
                                 Truthiness.Unknown => Truthiness.Unknown,
                                 _ => throw new UnreachableException()
                             };
+
                         case Operator.Length:
                             return Truthiness.Unknown;
+
                         default:
                             throw new UnreachableException();
                     }
 #pragma warning restore IDE0066
                 }
+
             default:
                 return Truthiness.Unknown; // Non-constant values are assumed to be unknown
         }

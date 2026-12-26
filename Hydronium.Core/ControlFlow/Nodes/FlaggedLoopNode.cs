@@ -13,10 +13,12 @@ public sealed class FlaggedLoopNode(Variable flag, StructuredNode loop, Structur
     /// The flag variable set when the loop is left by `break`.
     /// </summary>
     public Variable Flag = flag;
+
     /// <summary>
     /// The loop itself.
     /// </summary>
     public StructuredNode Loop = loop;
+
     /// <summary>
     /// The exit chain guarded by the flag.
     /// </summary>

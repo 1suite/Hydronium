@@ -17,12 +17,14 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = ir.EntryBlock.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is CallInstruction);
 
         // The inlined body constant-folds: the returned value is 3.
         var returnInstruction = Assert.Single(allInstructions.OfType<ReturnInstruction>());
         var root = returnInstruction.Arguments.Single().GetRootWriteLocation();
         var constant = Assert.IsAssignableFrom<IConstantInstruction>(root);
+
         Assert.Equal(3d, Convert.ToDouble(constant.Value));
 
         // The callee had a single read, so it is torn down as orphaned.
@@ -41,11 +43,13 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is CallInstruction);
 
         var returnInstruction = Assert.Single(allInstructions.OfType<ReturnInstruction>());
         var root = returnInstruction.Arguments.Single().GetRootWriteLocation();
         var constant = Assert.IsAssignableFrom<IConstantInstruction>(root);
+
         Assert.Equal(3d, Convert.ToDouble(constant.Value));
     }
 
@@ -64,11 +68,13 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is CallInstruction);
 
         var returnInstruction = Assert.Single(allInstructions.OfType<ReturnInstruction>());
         var root = returnInstruction.Arguments.Single().GetRootWriteLocation();
         var constant = Assert.IsAssignableFrom<IConstantInstruction>(root);
+
         Assert.Equal(1d, Convert.ToDouble(constant.Value));
     }
 
@@ -84,10 +90,12 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is CallInstruction);
 
         var returnInstruction = Assert.Single(allInstructions.OfType<ReturnInstruction>());
         var root = returnInstruction.Arguments.Single().GetRootWriteLocation();
+
         Assert.IsType<LoadNilInstruction>(root);
     }
 
@@ -104,11 +112,13 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is CallInstruction);
 
         var returnInstruction = Assert.Single(allInstructions.OfType<ReturnInstruction>());
         var root = returnInstruction.Arguments.Single().GetRootWriteLocation();
         var constant = Assert.IsAssignableFrom<IConstantInstruction>(root);
+
         Assert.Equal(10d, Convert.ToDouble(constant.Value));
     }
 
@@ -128,6 +138,7 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is CallInstruction);
         Assert.Contains(allInstructions, i => i is NumericForLoopInstruction);
     }
@@ -148,6 +159,7 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.DoesNotContain(allInstructions, i => i is CallInstruction);
         Assert.Contains(allInstructions, i => i is NumericForLoopInstruction);
     }
@@ -170,6 +182,7 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.Contains(allInstructions, i => i is CallInstruction);
     }
 
@@ -185,6 +198,7 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.Contains(allInstructions, i => i is CallInstruction);
     }
 
@@ -199,6 +213,7 @@ public class Optimization_LocalFunctionInlining : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.Contains(allInstructions, i => i is CallInstruction { SetsVariadic: true });
     }
 }

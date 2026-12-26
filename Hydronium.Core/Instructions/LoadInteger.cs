@@ -7,6 +7,7 @@ public sealed class LoadIntegerInstruction(long value, Variable destination, Bas
     : Instruction(block), IConstantInstruction, IAssignationInstruction, ICseCandidateInstruction
 {
     object? IConstantInstruction.Value => value;
+
     /// <summary>
     /// The constant value.
     /// </summary>
@@ -18,7 +19,10 @@ public sealed class LoadIntegerInstruction(long value, Variable destination, Bas
     public Variable Destination { get; set; } = destination;
 
     /// <inheritdoc/>
-    protected override LoadIntegerInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override LoadIntegerInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new LoadIntegerInstruction(Value, MapVariable(variables, Destination), parent);
     }
@@ -39,5 +43,8 @@ public sealed class LoadIntegerInstruction(long value, Variable destination, Bas
     /// The CSE key identifying this constant.
     /// </summary>
     /// <returns>The CSE key identifying this instruction/constant.</returns>
-    public CseKey GetCseKey() => new(typeof(LoadIntegerInstruction), Value);
+    public CseKey GetCseKey()
+    {
+        return new(typeof(LoadIntegerInstruction), Value);
+    }
 }

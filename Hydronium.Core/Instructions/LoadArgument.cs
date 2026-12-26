@@ -20,7 +20,10 @@ public sealed class LoadArgumentInstruction(
     public Variable Destination { get; set; } = destination;
 
     /// <inheritdoc/>
-    protected override LoadArgumentInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override LoadArgumentInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new LoadArgumentInstruction(Index, MapVariable(variables, Destination), parent);
     }

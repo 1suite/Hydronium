@@ -43,6 +43,7 @@ public class Optimization_DeadStoreElimination : TestBase
         var allInstructions = entry.GetAllInstructions().ToList();
 
         var callInstruction = (CallInstruction)Assert.Single(allInstructions, i => i is CallInstruction);
+
         Assert.Empty(callInstruction.Destinations);
     }
 
@@ -57,6 +58,7 @@ public class Optimization_DeadStoreElimination : TestBase
         var allInstructions = entry.GetAllInstructions().ToList();
 
         var callInstruction = (CallInstruction)Assert.Single(allInstructions, i => i is CallInstruction);
+
         Assert.Equal(3, callInstruction.Destinations.Count);
     }
 
@@ -68,6 +70,7 @@ public class Optimization_DeadStoreElimination : TestBase
         ");
 
         var allInstructions = entry.GetAllInstructions().ToList();
+
         Assert.Single(allInstructions, i => i is AppendListVariadicInstruction);
     }
 
@@ -139,6 +142,7 @@ public class Optimization_DeadStoreElimination : TestBase
         // Destinations are positional: the discarded first slot must stay so
         // Second keeps receiving the second return value instead of the first.
         var multiReturnCall = Assert.Single(calls, call => call.Destinations.Count > 0);
+
         Assert.Equal(2, multiReturnCall.Destinations.Count);
     }
 
@@ -164,6 +168,7 @@ public class Optimization_DeadStoreElimination : TestBase
             .ToList();
 
         var multiReturnCall = Assert.Single(calls, call => call.Destinations.Count > 0);
+
         Assert.Single(multiReturnCall.Destinations);
     }
 }

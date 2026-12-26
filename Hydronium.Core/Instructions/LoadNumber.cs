@@ -7,6 +7,7 @@ public sealed class LoadNumberInstruction(double value, Variable destination, Ba
     : Instruction(block), IConstantInstruction, IAssignationInstruction, ICseCandidateInstruction
 {
     object? IConstantInstruction.Value => Value;
+
     /// <summary>
     /// The constant value.
     /// </summary>
@@ -18,7 +19,10 @@ public sealed class LoadNumberInstruction(double value, Variable destination, Ba
     public Variable Destination { get; set; } = destination;
 
     /// <inheritdoc/>
-    protected override LoadNumberInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override LoadNumberInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new LoadNumberInstruction(Value, MapVariable(variables, Destination), parent);
     }
@@ -39,5 +43,8 @@ public sealed class LoadNumberInstruction(double value, Variable destination, Ba
     /// The CSE key identifying this constant.
     /// </summary>
     /// <returns>The CSE key identifying this instruction/constant.</returns>
-    public CseKey GetCseKey() => new(typeof(LoadNumberInstruction), Value);
+    public CseKey GetCseKey()
+    {
+        return new(typeof(LoadNumberInstruction), Value);
+    }
 }

@@ -16,6 +16,7 @@ public sealed class AppendListInstruction(
     /// The table to append to.
     /// </summary>
     public Variable Table = table;
+
     /// <summary>
     /// The values to append.
     /// </summary>
@@ -25,7 +26,10 @@ public sealed class AppendListInstruction(
     public override int Cost => 5;
 
     /// <inheritdoc/>
-    protected override AppendListInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override AppendListInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new AppendListInstruction(MapVariable(variables, Table), MapVariables(variables, Sources), parent);
     }

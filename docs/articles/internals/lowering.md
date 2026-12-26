@@ -3,7 +3,18 @@
 `LuauFrontend.Lower` (in `Hydronium.Core/LuauFrontend.cs`, about 2200 lines) takes the parsed compilation unit and returns a `LuauIR`:
 
 ```csharp
-LuauIR ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+using System;
+
+using Hydronium.Core;
+
+using Loretta.CodeAnalysis.Lua;
+
+const string source = "return 1 + 2";
+
+var syntaxTree = LuaSyntaxTree.ParseText(source, LuauFrontend.ParseOptions);
+
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+Console.WriteLine($"Root arguments: {ir.RootClosure.ArgumentCount}");
 ```
 
 ## Top level
@@ -45,7 +56,7 @@ flowchart LR
 
 Each arm is lowered in its own frame. At the merge block, `EmitBranchPhiNodes` inserts one `Phi` per local that was assigned in an outer scope by any arm, with one `PhiCandidate(value, exitBlock)` per branch exit. If only one branch reaches the merge, the name is simply rebound to that branch's variable, no phi.
 
-Loops are similar but with more moving parts. A numeric for evaluates init/limit/step to temporaries (default step 1), then builds `preheader -> header -> {body, exit}`, with `body -> latch -> header`. The header's terminator is a `NumericForLoopInstruction(counter, limit, step, bodyBlock, exitBlock)`; the counter itself is a phi with candidates `(init, preheader)` and `(incremented, latch)`, where the latch holds `Binary(counter, step, Plus, incremented)`. Variables assigned inside the loop get a placeholder phi at the header, back-patched with body/continue candidates once those exits are known. `break` records its `(block, scope snapshot)` and jumps to the exit block; the exit block gets an exit phi merging the header value and all break values.
+Loops are similar but with more moving parts. A numeric for evaluates init/limit/step to temporaries (default step 1), then builds `preheader -> header -> {body, exit}`, with `body -> latch -> header`. The header's terminator is a `NumericForLoopInstruction` emitted by `NumericForLoop(counter, limit, step, bodyBlock, exitBlock)`; the counter itself is a phi with candidates `(init, preheader)` and `(incremented, latch)`, where the latch holds `Binary(counter, step, Plus, incremented)`. Variables assigned inside the loop get a placeholder phi at the header, back-patched with body/continue candidates once those exits are known. `break` records its `(block, scope snapshot)` and jumps to the exit block; the exit block gets an exit phi merging the header value and all break values.
 
 ```mermaid
 flowchart LR
@@ -74,7 +85,7 @@ Every expression lowers into a temporary variable named `temp_{SyntaxNodeKind}_{
 - `a.b` / `a[k]`: `GetTable` / `SetTable`, with a `LoadString` key for member access.
 - Binary/unary operators: `Binary` / `Unary` with the `Operator` enum mapped from the syntax token.
 - Table constructors: `NewTable(dest, sizeHint)` followed by `SetTable` per field and `AppendListVariadic` for a trailing `...` or call.
-- Interpolated strings: `LoadString(template)` + `NameCall(template, "format", args)`.
+- Interpolated strings: `LoadString(template)` + `NameCall(template, "format", arguments, [destination], usesVariadic: false, setsVariadic: false)`.
 - Calls: `Call` or `NameCall`, with `usesVariadic`/`setsVariadic` flags for a tail `...` or tail call (a tail call in return position becomes a call with `setsVariadic: true` plus `Return([], true)`).
 - If-expressions: the same diamond as if-statements, with a phi for the resulting value.
 

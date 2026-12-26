@@ -21,6 +21,7 @@ public class UnreachableBlockEliminationPass : IMutationPass
         while (worklist.Count > 0)
         {
             var block = worklist.Dequeue();
+
             if (!reachable.Add(block))
             {
                 continue;

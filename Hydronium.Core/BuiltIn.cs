@@ -144,6 +144,7 @@ public static class BuiltInFolder
             case BuiltIn.Assert: // We do not fold assert since it can have side effects
                 couldFold = false;
                 return null;
+
             case BuiltIn.MathAbs:
                 {
                     // todo: put arguments.Length > 0 in other stmt 
@@ -155,6 +156,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathAcos:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -165,6 +167,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathAsin:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -175,6 +178,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathAtan2:
                 {
                     if (arguments.Length > 0 && arguments[0] is double y && arguments[1] is double x)
@@ -185,6 +189,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathAtan:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -195,6 +200,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathCeil:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -205,6 +211,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathCosh:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -215,6 +222,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathCos:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -225,6 +233,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathDeg:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -235,6 +244,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathExp:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -245,6 +255,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathFloor:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -255,6 +266,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathFmod:
                 {
                     if (arguments.Length > 0 && arguments[0] is double x && arguments[1] is double y)
@@ -265,6 +277,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathLog10:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -275,6 +288,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathLog:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -285,9 +299,11 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathMax:
                 {
                     var allDoubles = arguments.All(arg => arg is double);
+
                     if (allDoubles && arguments.Length > 0)
                     {
                         return arguments.Cast<double>().Max();
@@ -296,9 +312,11 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathMin:
                 {
                     var allDoubles = arguments.All(arg => arg is double);
+
                     if (allDoubles && arguments.Length > 0)
                     {
                         return arguments.Cast<double>().Min();
@@ -307,6 +325,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathModf:
                 {
                     if (arguments.Length > 0 && arguments[0] is not double)
@@ -318,8 +337,10 @@ public static class BuiltInFolder
                     var d = (double)arguments[0]!;
                     var integerPart = Math.Ceiling(d);
                     var fractionalPart = d - integerPart;
+
                     return (integerPart, fractionalPart);
                 }
+
             case BuiltIn.MathPow:
                 {
                     if (arguments.Length > 0 && arguments[0] is double x && arguments[1] is double y)
@@ -330,6 +351,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathRad:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -340,6 +362,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathSinh:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -350,6 +373,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathSin:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -360,6 +384,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathSqrt:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -370,6 +395,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathTanh:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -380,6 +406,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathTan:
                 {
                     if (arguments.Length > 0 && arguments[0] is double d)
@@ -390,6 +417,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.Bit32Arshift:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x) || !TryGetDisplacement(arguments, 1, out int disp))
@@ -408,6 +436,7 @@ public static class BuiltInFolder
                         ? (double)0xFFFFFFFFu
                         : (double)((x >> disp) | ~(0xFFFFFFFFu >> disp));
                 }
+
             case BuiltIn.Bit32Band:
                 {
                     if (!TryConjunction(arguments, out uint conjunction))
@@ -418,6 +447,7 @@ public static class BuiltInFolder
 
                     return (double)conjunction;
                 }
+
             case BuiltIn.Bit32Bnot:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x))
@@ -428,9 +458,11 @@ public static class BuiltInFolder
 
                     return (double)~x;
                 }
+
             case BuiltIn.Bit32Bor:
                 {
                     uint disjunction = 0;
+
                     foreach (var argument in arguments)
                     {
                         if (!TryToUnsigned(argument, out uint operand))
@@ -444,9 +476,11 @@ public static class BuiltInFolder
 
                     return (double)disjunction;
                 }
+
             case BuiltIn.Bit32Bxor:
                 {
                     uint difference = 0;
+
                     foreach (var argument in arguments)
                     {
                         if (!TryToUnsigned(argument, out uint operand))
@@ -468,18 +502,24 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
                 switch (arguments[0])
                 {
                     case null:
                         return "nil";
+
                     case double:
                         return "number";
+
                     case long:
                         return "integer";
+
                     case string:
                         return "string";
+
                     case bool:
                         return "boolean";
+
                     default:
                         couldFold = false;
                         return null;
@@ -495,6 +535,7 @@ public static class BuiltInFolder
 
                     return conjunction != 0;
                 }
+
             case BuiltIn.Bit32Lshift:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x) || !TryGetDisplacement(arguments, 1, out int disp))
@@ -505,6 +546,7 @@ public static class BuiltInFolder
 
                     return (double)Shift(x, disp);
                 }
+
             case BuiltIn.Bit32Rshift:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x) || !TryGetDisplacement(arguments, 1, out int disp))
@@ -515,6 +557,7 @@ public static class BuiltInFolder
 
                     return (double)Shift(x, -(long)disp);
                 }
+
             case BuiltIn.Bit32Lrotate:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x) || !TryGetDisplacement(arguments, 1, out int disp))
@@ -525,6 +568,7 @@ public static class BuiltInFolder
 
                     return (double)Rotate(x, disp);
                 }
+
             case BuiltIn.Bit32Rrotate:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x) || !TryGetDisplacement(arguments, 1, out int disp))
@@ -535,6 +579,7 @@ public static class BuiltInFolder
 
                     return (double)Rotate(x, -(long)disp);
                 }
+
             case BuiltIn.Bit32Extract:
                 {
                     if (
@@ -548,6 +593,7 @@ public static class BuiltInFolder
 
                     return (double)((n >> field) & Mask(width));
                 }
+
             case BuiltIn.Bit32Replace:
                 {
                     if (
@@ -565,6 +611,7 @@ public static class BuiltInFolder
                     n |= (v & mask) << field;
                     return (double)n;
                 }
+
             case BuiltIn.Bit32CountLZ:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x))
@@ -575,6 +622,7 @@ public static class BuiltInFolder
 
                     return (double)System.Numerics.BitOperations.LeadingZeroCount(x);
                 }
+
             case BuiltIn.Bit32CountRZ:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x))
@@ -585,6 +633,7 @@ public static class BuiltInFolder
 
                     return (double)System.Numerics.BitOperations.TrailingZeroCount(x);
                 }
+
             case BuiltIn.ToNumber:
                 {
                     if (arguments.Length < 1 || arguments[0] is not string s)
@@ -603,6 +652,7 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.ToString:
                 {
                     if (arguments.Length < 1 || arguments[0] is not double d)
@@ -610,8 +660,10 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     return LuauNumberText.FromDouble(d);
                 }
+
             case BuiltIn.Bit32ByteSwap:
                 {
                     if (!TryGetUnsigned(arguments, 0, out uint x))
@@ -622,15 +674,21 @@ public static class BuiltInFolder
 
                     return (double)((x >> 24) | ((x >> 8) & 0xFF00) | ((x << 8) & 0xFF0000) | (x << 24));
                 }
+
             case BuiltIn.MathClamp:
                 {
-                    if (arguments.Length < 3 || arguments[0] is not double x || arguments[1] is not double min || arguments[2] is not double max)
+                    if (arguments.Length < 3
+                        || arguments[0] is not double x
+                        || arguments[1] is not double min
+                        || arguments[2] is not double max)
                     {
                         couldFold = false;
                         return null;
                     }
+
                     return Math.Clamp(x, min, max);
                 }
+
             case BuiltIn.MathSign:
                 {
                     if (arguments.Length < 1 || arguments[0] is not double d)
@@ -638,8 +696,10 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     return (double)Math.Sign(d);
                 }
+
             case BuiltIn.MathRound:
                 {
                     if (arguments.Length < 1 || arguments[0] is not double d)
@@ -647,8 +707,10 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     return Math.Round(d);
                 }
+
             case BuiltIn.MathFrexp: // this function dude
                 {
                     if (arguments.Length < 1 || arguments[0] is not double d)
@@ -656,6 +718,7 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     if (double.IsInfinity(d) || double.IsNaN(d) || d == 0)
                     {
                         return (d, 0.0);
@@ -663,8 +726,10 @@ public static class BuiltInFolder
 
                     int exponent = (int)Math.Floor(Math.Log(Math.Abs(d), 2)) + 1;
                     double mantissa = d / Math.Pow(2, exponent);
+
                     return (mantissa, (double)exponent);
                 }
+
             case BuiltIn.MathLdexp:
                 {
                     if (arguments.Length < 2 || arguments[0] is not double m || arguments[1] is not double e)
@@ -672,8 +737,10 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     return m * Math.Pow(2, e);
                 }
+
             case BuiltIn.StringLen:
                 {
                     if (arguments.Length < 1 || arguments[0] is not string s)
@@ -681,8 +748,10 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     return (double)s.Length;
                 }
+
             case BuiltIn.StringSub:
                 {
                     if (arguments.Length < 2 || arguments[0] is not string s || arguments[1] is not double di)
@@ -690,6 +759,7 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     int i = (int)di;
                     int j = arguments.Length > 2 && arguments[2] is double dj ? (int)dj : -1;
 
@@ -715,9 +785,11 @@ public static class BuiltInFolder
 
                     return i > j ? "" : s.Substring(i - 1, j - i + 1);
                 }
+
             case BuiltIn.StringChar:
                 {
                     var chars = new char[arguments.Length];
+
                     for (var i = 0; i < arguments.Length; i++)
                     {
                         if (arguments[i] is double d && d >= 0 && d <= 255)
@@ -730,8 +802,10 @@ public static class BuiltInFolder
                             return null;
                         }
                     }
+
                     return new string(chars);
                 }
+
             case BuiltIn.StringByte:
                 {
                     if (arguments.Length < 1 || arguments[0] is not string s)
@@ -739,6 +813,7 @@ public static class BuiltInFolder
                         couldFold = false;
                         return null;
                     }
+
                     int i = arguments.Length > 1 && arguments[1] is double di ? (int)di : 1;
                     int j = arguments.Length > 2 && arguments[2] is double dj ? (int)dj : i;
 
@@ -775,15 +850,21 @@ public static class BuiltInFolder
                     couldFold = false;
                     return null;
                 }
+
             case BuiltIn.MathLerp:
                 {
-                    if (arguments.Length < 3 || arguments[0] is not double a || arguments[1] is not double b || arguments[2] is not double t)
+                    if (arguments.Length < 3
+                        || arguments[0] is not double a
+                        || arguments[1] is not double b
+                        || arguments[2] is not double t)
                     {
                         couldFold = false;
                         return null;
                     }
+
                     return a + (b - a) * t;
                 }
+
             default:
                 couldFold = false;
                 return null;
@@ -890,6 +971,7 @@ public static class BuiltInFolder
         if (displacement < 0)
         {
             var magnitude = -displacement;
+
             return magnitude >= 32 ? 0 : value >> (int)magnitude;
         }
 
@@ -899,6 +981,7 @@ public static class BuiltInFolder
     private static uint Rotate(uint value, long displacement)
     {
         var magnitude = (int)(displacement & 31);
+
         return magnitude == 0 ? value : (value << magnitude) | (value >> (32 - magnitude));
     }
 

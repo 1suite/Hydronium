@@ -10,7 +10,7 @@ All IR types live in `Hydronium.Core`. A whole program is one `LuauIR`; everythi
 
 ## Instructions: tombstones and lazy compaction
 
-Removing an instruction does not delete it in place. `RemoveInstruction` sets `Instruction.IsDead`, eagerly unregisters its read locations and clears the destination's write location, and sets a `_needsCompaction` flag. The `Instructions` getter physically removes dead instructions the next time the list is read, so a pass that removes k instructions in a loop pays one O(n) compaction instead of k in-place removals. Always iterate a snapshot (`var instructions = block.Instructions;`) before mutating.
+Removing an instruction does not delete it in place. `RemoveInstruction` sets `Instruction.IsDead`, eagerly unregisters its read locations and clears the destination's write location, and sets a `_needsCompaction` flag. The `Instructions` getter physically removes dead instructions the next time the list is read, so a pass that removes k instructions in a loop pays one O(n) compaction instead of k in-place removals. Always iterate a snapshot (`var snapshot = block.Instructions.ToArray();`) before mutating.
 
 Replacement goes through `PatchInstruction` / `PatchInstructionWithRange`, which swap entries in place and rebind write locations.
 
@@ -46,11 +46,13 @@ This Luau:
 
 ```luau
 local x = 1
+
 if x > 0 then
     x = x + 1
 else
     x = 0
 end
+
 return x
 ```
 
@@ -58,9 +60,14 @@ lowers to a diamond where the merge block holds a phi for `x`:
 
 ```mermaid
 flowchart LR
-    B0["B0 (entry): LoadNumber(1, t0); SetLocal(t0, x); Binary(x, 1, Gt, t1)"] -->|"JumpIf(t1)"| B1["B1: Binary(x, 1, Plus, t2); SetLocal(t2, x'); Jump B3"]
-    B0 -->|falsy| B2["B2: LoadNumber(0, t3); SetLocal(t3, x''); Jump B3"]
-    B1 --> B3["B3: Phi({B1: x', B2: x''}, x'''); Return({x'''}, false)"]
+    B0["B0 (entry): LoadNumber(1, t0); SetLocal(t0, x); Binary(x, 0, GreaterThan, t1)"]
+    B1["B1: Binary(x, 1, Plus, t2); SetLocal(t2, x'); Jump B3"]
+    B2["B2: LoadNumber(0, t3); SetLocal(t3, x''); Jump B3"]
+    B3["B3: Phi({B1: x', B2: x''}, x'''); Return({x'''}, false)"]
+
+    B0 -->|"JumpIf(t1)"| B1
+    B0 -->|falsy| B2
+    B1 --> B3
     B2 --> B3
 ```
 
@@ -69,6 +76,17 @@ flowchart LR
 `IMappedToNode` (`IMappedToNode.cs`) is implemented by `LuauIR`, `Closure`, `BasicBlock` and every `Instruction`. Its single member, `LuaSyntaxNode? Node`, is the Loretta node the element was lowered from, so you can walk the IR and read the source that produced each piece of it:
 
 ```csharp
+using System;
+
+using Hydronium.Core;
+
+using Loretta.CodeAnalysis.Lua;
+
+const string source = "return 1 + 2";
+
+var syntaxTree = LuaSyntaxTree.ParseText(source, LuauFrontend.ParseOptions);
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+
 foreach (var instruction in ir.EntryBlock.GetAllInstructions())
 {
     Console.WriteLine($"{instruction.GetType().Name} <- {instruction.Node}");

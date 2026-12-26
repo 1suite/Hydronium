@@ -16,6 +16,7 @@ public class BasicBlock_InstructionCompactionTests : TestBase
 
         var original = entry.Instructions.ToList();
         var loads = original.OfType<LoadNumberInstruction>().ToList();
+
         Assert.True(loads.Count >= 3);
 
         var removed = loads[1];
@@ -27,6 +28,7 @@ public class BasicBlock_InstructionCompactionTests : TestBase
         Assert.Equal(original.Count - 1, after.Count);
 
         List<Instruction> expected = [.. original.Where(instruction => instruction != removed)];
+
         Assert.Equal(expected, after);
     }
 
@@ -46,6 +48,7 @@ public class BasicBlock_InstructionCompactionTests : TestBase
         // Remove several before reading Instructions again so they collapse
         // into a single compaction.
         var removed = new[] { loads[0], loads[2] };
+
         foreach (var instruction in removed)
         {
             entry.RemoveInstruction(instruction);
@@ -57,6 +60,7 @@ public class BasicBlock_InstructionCompactionTests : TestBase
         Assert.Equal(original.Count - removed.Length, after.Count);
 
         List<Instruction> expected = [.. original.Where(instruction => !removed.Contains(instruction))];
+
         Assert.Equal(expected, after);
     }
 
@@ -80,6 +84,7 @@ public class BasicBlock_InstructionCompactionTests : TestBase
         ");
 
         var target = entry.Instructions.OfType<LoadNumberInstruction>().First();
+
         entry.RemoveInstruction(target);
         entry.CompactInstructions();
 

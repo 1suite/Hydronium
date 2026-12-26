@@ -11,20 +11,30 @@ namespace Hydronium.Tests.Emitters;
 /// separators and short names that are reused once their scope ends.
 public class LuauEmitter_MinifyTests : TestBase
 {
-    private static string Emit(string source, bool minify) =>
-        new LuauEmitter { Minify = minify }.Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    private static string Emit(string source, bool minify)
+    {
+        return new LuauEmitter { Minify = minify }.Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    }
 
-    private static string Minify(string source) => Emit(source, minify: true);
+    private static string Minify(string source)
+    {
+        return Emit(source, minify: true);
+    }
 
     private static void AssertValidLuau(string source)
     {
         var syntaxTree = LuaSyntaxTree.ParseText(source, Core.LuauFrontend.ParseOptions);
-        var errors = syntaxTree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var errors = syntaxTree
+            .GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(errors);
     }
 
-    private static bool IsShortName(string name) => name.Length is > 0 && name.All(char.IsAsciiLetter);
+    private static bool IsShortName(string name)
+    {
+        return name.Length is > 0 && name.All(char.IsAsciiLetter);
+    }
 
     [Theory]
     [InlineData("^", true)]
@@ -40,7 +50,9 @@ public class LuauEmitter_MinifyTests : TestBase
         foreach (string source in new[] { $"return {left}", $"local x = {left} return x, x" })
         {
             string emitted = Emit(source, minify);
+
             Assert.Contains(left, emitted.Replace(" ", ""));
+
             AssertValidLuau(emitted);
         }
 
@@ -67,6 +79,7 @@ public class LuauEmitter_MinifyTests : TestBase
         Assert.DoesNotContain('\n', minified);
         Assert.DoesNotContain('\r', minified);
         Assert.DoesNotContain("    ", minified);
+
         AssertValidLuau(minified);
     }
 
@@ -91,6 +104,7 @@ public class LuauEmitter_MinifyTests : TestBase
             .Emit(ParseLowerAndOptimizeIr("local a = 1 return a").RootClosure);
 
         Assert.DoesNotContain("--", minified, StringComparison.Ordinal);
+
         AssertValidLuau(minified);
     }
 
@@ -178,6 +192,7 @@ public class LuauEmitter_MinifyTests : TestBase
         string minified = Minify(source);
 
         AssertValidLuau(minified);
+
         Assert.DoesNotContain("local a", minified, StringComparison.Ordinal);
         Assert.DoesNotContain("local b", minified, StringComparison.Ordinal);
     }
@@ -190,6 +205,7 @@ public class LuauEmitter_MinifyTests : TestBase
         // Parameters are the closure's first locals, so they take the shortest names of
         // its own pool instead of `a0` and `a1`.
         Assert.Contains("function(a,b)", minified, StringComparison.Ordinal);
+
         AssertValidLuau(minified);
     }
 
@@ -266,6 +282,7 @@ public class LuauEmitter_MinifyTests : TestBase
 
         Assert.DoesNotContain(" + ", minified, StringComparison.Ordinal);
         Assert.DoesNotContain(" .. ", minified, StringComparison.Ordinal);
+
         AssertValidLuau(minified);
     }
 
@@ -306,6 +323,7 @@ public class LuauEmitter_MinifyTests : TestBase
 
         Assert.Contains("[#", minified, StringComparison.Ordinal);
         Assert.DoesNotContain("##", minified, StringComparison.Ordinal);
+
         AssertValidLuau(minified);
     }
 
@@ -317,6 +335,7 @@ public class LuauEmitter_MinifyTests : TestBase
     public void Emit_Minify_ShouldPackOnlyStatementAndTokenBoundaries(string source, string expected)
     {
         Assert.Equal(expected, Minify(source));
+
         AssertValidLuau(expected);
     }
 
@@ -328,6 +347,7 @@ public class LuauEmitter_MinifyTests : TestBase
     public void Emit_Minify_ShouldAvoidRepeatedKeywords(string source, string expected)
     {
         Assert.Equal(expected, Minify(source));
+
         AssertValidLuau(expected);
     }
 
@@ -336,7 +356,9 @@ public class LuauEmitter_MinifyTests : TestBase
     {
         var closure = new Closure(argumentCount: 1, variadicArgumentPresent: false, parent: null);
         var writer = new LuauWriter { Minify = true };
+
         writer.ReserveNames(["a"]);
+
         using (writer.WriteClosure(closure, [], new Variable("fn")))
         {
             writer.WriteLoadArgument(0, new Variable("value"));
@@ -350,6 +372,7 @@ public class LuauEmitter_MinifyTests : TestBase
     {
         var ir = ParseAndLowerIr("return");
         var writer = new LuauWriter { Minify = true };
+
         using (writer.WriteClosure(ir.RootClosure, [ir.EntryBlock], destination: null))
         {
             for (int i = 0; i < 2; i++)
@@ -362,6 +385,7 @@ public class LuauEmitter_MinifyTests : TestBase
 
         const string alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
         string names = string.Join(',', alphabet.ToCharArray()) + ",aa,ab";
+
         Assert.Equal($"do local {names} end;do local {names} end", writer.ToString());
     }
 
@@ -380,17 +404,22 @@ public class LuauEmitter_MinifyTests : TestBase
         string text = Minify("local t = { ... } return t");
 
         Assert.Contains("for b,c in{...}do a[#a+1]=c end", text, StringComparison.Ordinal);
+
         AssertValidLuau(text);
     }
 
-    private static int CountOccurrences(string haystack, string needle) =>
-        haystack.Split(needle, StringSplitOptions.None).Length - 1;
+    private static int CountOccurrences(string haystack, string needle)
+    {
+        return haystack.Split(needle, StringSplitOptions.None).Length - 1;
+    }
 
     // The names a minified chunk declares, read back from its `local` lines.
-    private static List<string> DeclaredNames(string minified) =>
-        [.. minified
+    private static List<string> DeclaredNames(string minified)
+    {
+        return [.. minified
             .Split("local ", StringSplitOptions.None)
             .Skip(1)
             .Select(rest => rest[..rest.IndexOfAny(['=', ',', ' ', '(', ')', ';'])])
             .Where(name => name.Length > 0)];
+    }
 }

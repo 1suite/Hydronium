@@ -17,7 +17,10 @@ public sealed class JumpInstruction(
     public override int Cost => 1;
 
     /// <inheritdoc/>
-    protected override JumpInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override JumpInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new JumpInstruction(MapBlock(blocks, Target), parent);
     }

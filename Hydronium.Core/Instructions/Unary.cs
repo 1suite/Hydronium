@@ -3,17 +3,23 @@ namespace Hydronium.Core.Instructions;
 /// <summary>
 /// A unary operation: destination = operator operand.
 /// </summary>
-public sealed class UnaryInstruction(Variable operand, Operator @operator, Variable destination, BasicBlock block)
+public sealed class UnaryInstruction(
+    Variable operand,
+    Operator @operator,
+    Variable destination,
+    BasicBlock block)
     : Instruction(block), IAssignationInstruction, ICseCandidateInstruction
 {
     /// <summary>
     /// The operand.
     /// </summary>
     public Variable Operand = operand;
+
     /// <summary>
     /// The operator applied.
     /// </summary>
     public Operator Operator = @operator;
+
     /// <summary>
     /// The variable receiving the result.
     /// </summary>
@@ -23,9 +29,16 @@ public sealed class UnaryInstruction(Variable operand, Operator @operator, Varia
     public override int Cost => 2;
 
     /// <inheritdoc/>
-    protected override UnaryInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override UnaryInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
-        return new UnaryInstruction(MapVariable(variables, Operand), Operator, MapVariable(variables, Destination), parent);
+        return new UnaryInstruction(
+            MapVariable(variables, Operand),
+            Operator,
+            MapVariable(variables, Destination),
+            parent);
     }
 
     /// <inheritdoc/>
@@ -49,5 +62,8 @@ public sealed class UnaryInstruction(Variable operand, Operator @operator, Varia
     /// The CSE key identifying this computation.
     /// </summary>
     /// <returns>The CSE key identifying this instruction/constant.</returns>
-    public CseKey GetCseKey() => new(typeof(UnaryInstruction), Operand, Operator);
+    public CseKey GetCseKey()
+    {
+        return new(typeof(UnaryInstruction), Operand, Operator);
+    }
 }

@@ -32,7 +32,9 @@ public class Optimization_CommonSubexpressionElimination : TestBase
     // TODO: Integer kst support: [InlineData("1i", "2i")]
     [InlineData("1", "2")]
     [InlineData("'hello'", "'world'")]
-    public void Optimization_CommonSubexpressionElimination_DifferentConstants_ShouldNotTouch(string objA, string objB)
+    public void Optimization_CommonSubexpressionElimination_DifferentConstants_ShouldNotTouch(
+        string objA,
+        string objB)
     {
         var entry = ParseLowerAndOptimize(@$"
             local a = {objA}
@@ -120,6 +122,8 @@ public class Optimization_CommonSubexpressionElimination : TestBase
         var allInstructions = entry.GetAllInstructions().ToList();
         var globalReads = allInstructions.OfType<GetGlobalInstruction>().ToList();
 
-        Assert.True(globalReads.Count >= 2, "Global reads are not pure and must not be deduplicated by CommonSubexpressionElimination.");
+        Assert.True(
+            globalReads.Count >= 2,
+            "Global reads are not pure and must not be deduplicated by CommonSubexpressionElimination.");
     }
 }

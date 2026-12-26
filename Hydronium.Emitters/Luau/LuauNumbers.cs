@@ -35,6 +35,7 @@ internal static class LuauNumbers
         // Exponents are not valid before 'i'. Never round an integer through double.
         long magnitude = Math.Abs(value);
         string text = ShorterInteger(magnitude.ToString(CultureInfo.InvariantCulture), magnitude);
+
         return value < 0 ? $"-{text}i" : text + "i";
     }
 
@@ -47,6 +48,7 @@ internal static class LuauNumbers
         }
 
         string hex = "0x" + magnitude.ToString("x", CultureInfo.InvariantCulture);
+
         return hex.Length < text.Length ? hex : text;
     }
 
@@ -56,6 +58,7 @@ internal static class LuauNumbers
         // by scaling the value, which could round it again or underflow a subnormal.
         string text = magnitude.ToString("R", CultureInfo.InvariantCulture);
         int e = text.IndexOf('E');
+
         if (e < 0)
         {
             if (text.Length > 1 && text[0] == '0')
@@ -73,6 +76,7 @@ internal static class LuauNumbers
         int exponent = e < 0 ? 0 : int.Parse(text.AsSpan(e + 1), CultureInfo.InvariantCulture);
         string digits = e < 0 ? text : text[..e];
         int point = digits.IndexOf('.');
+
         if (point >= 0)
         {
             exponent -= digits.Length - point - 1;
@@ -81,7 +85,9 @@ internal static class LuauNumbers
 
         string significant = digits.TrimEnd('0');
         exponent += digits.Length - significant.Length;
+
         string compact = significant + "e" + exponent.ToString(CultureInfo.InvariantCulture);
+
         return e >= 0 || compact.Length < text.Length ? compact : text;
     }
 }

@@ -14,10 +14,12 @@ public sealed class SetTableInstruction(
     /// The table being indexed.
     /// </summary>
     public Variable Table = table;
+
     /// <summary>
     /// The key.
     /// </summary>
     public Variable Key = key;
+
     /// <summary>
     /// The value stored.
     /// </summary>
@@ -27,9 +29,16 @@ public sealed class SetTableInstruction(
     public override int Cost => 8;
 
     /// <inheritdoc/>
-    protected override SetTableInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override SetTableInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
-        return new SetTableInstruction(MapVariable(variables, Table), MapVariable(variables, Key), MapVariable(variables, Value), parent);
+        return new SetTableInstruction(
+            MapVariable(variables, Table),
+            MapVariable(variables, Key),
+            MapVariable(variables, Value),
+            parent);
     }
 
     /// <inheritdoc/>

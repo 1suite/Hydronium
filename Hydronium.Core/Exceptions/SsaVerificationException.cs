@@ -12,6 +12,7 @@ public sealed class SsaVerificationException(string stage, IReadOnlyList<string>
     /// The pipeline stage at which verification failed.
     /// </summary>
     public string Stage { get; } = stage;
+
     /// <summary>
     /// The individual SSA errors found.
     /// </summary>
@@ -20,7 +21,13 @@ public sealed class SsaVerificationException(string stage, IReadOnlyList<string>
     private static string Format(string stage, IReadOnlyList<string> errors)
     {
         var sb = new StringBuilder();
-        sb.Append("SSA verification failed ").Append(stage).Append(" (").Append(errors.Count).AppendLine(" error(s)):");
+        sb
+            .Append("SSA verification failed ")
+            .Append(stage)
+            .Append(" (")
+            .Append(errors.Count)
+            .AppendLine(" error(s)):");
+
         foreach (var error in errors.Take(25))
         {
             sb.Append("  - ").AppendLine(error);

@@ -23,6 +23,7 @@ public class LuauFrontend_ControlFlowTests : TestBase
 
         var argument = Assert.Single(callInstruction.Arguments);
         var getGlobalInstruction = Assert.IsType<GetGlobalInstruction>(argument.GetWriteLocation());
+
         Assert.Equal("scoped", getGlobalInstruction.Global);
     }
 
@@ -59,16 +60,25 @@ public class LuauFrontend_ControlFlowTests : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
         var jumpIfs = allInstructions.OfType<JumpIfInstruction>().ToList();
+
         Assert.Equal(3, jumpIfs.Count);
 
         Assert.Equal("a", Assert.IsType<GetGlobalInstruction>(jumpIfs[0].Condition.GetWriteLocation()).Global);
         Assert.Equal("b", Assert.IsType<GetGlobalInstruction>(jumpIfs[1].Condition.GetWriteLocation()).Global);
         Assert.Equal("c", Assert.IsType<GetGlobalInstruction>(jumpIfs[2].Condition.GetWriteLocation()).Global);
 
-        Assert.Equal(1d, Assert.IsType<LoadNumberInstruction>(jumpIfs[0].TruthyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
-        Assert.Equal(2d, Assert.IsType<LoadNumberInstruction>(jumpIfs[1].TruthyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
-        Assert.Equal(3d, Assert.IsType<LoadNumberInstruction>(jumpIfs[2].TruthyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
-        Assert.Equal(4d, Assert.IsType<LoadNumberInstruction>(jumpIfs[2].FalsyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
+        Assert.Equal(
+            1d,
+            Assert.IsType<LoadNumberInstruction>(jumpIfs[0].TruthyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
+        Assert.Equal(
+            2d,
+            Assert.IsType<LoadNumberInstruction>(jumpIfs[1].TruthyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
+        Assert.Equal(
+            3d,
+            Assert.IsType<LoadNumberInstruction>(jumpIfs[2].TruthyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
+        Assert.Equal(
+            4d,
+            Assert.IsType<LoadNumberInstruction>(jumpIfs[2].FalsyTarget.Instructions.First(i => i is LoadNumberInstruction)).Value);
 
         Assert.Equal(jumpIfs[1].Parent, jumpIfs[0].FalsyTarget);
         Assert.Equal(jumpIfs[2].Parent, jumpIfs[1].FalsyTarget);
@@ -89,6 +99,7 @@ public class LuauFrontend_ControlFlowTests : TestBase
         var callInstruction = Assert.IsType<CallInstruction>(allInstructions.Single(i => i is CallInstruction));
         var argument = Assert.Single(callInstruction.Arguments);
         var getGlobalInstruction = Assert.IsType<GetGlobalInstruction>(argument.GetWriteLocation());
+
         Assert.Equal("scoped", getGlobalInstruction.Global);
     }
 
@@ -105,10 +116,12 @@ public class LuauFrontend_ControlFlowTests : TestBase
 
         var allInstructions = entry.GetAllInstructions().ToList();
         var jumpIfs = allInstructions.OfType<JumpIfInstruction>().ToList();
+
         Assert.Equal(2, jumpIfs.Count);
 
         var elseIfCondWrite = jumpIfs[1].Condition.GetWriteLocation();
         var getGlobal = Assert.IsType<GetGlobalInstruction>(elseIfCondWrite);
+
         Assert.Equal("scoped", getGlobal.Global);
     }
 
@@ -169,6 +182,7 @@ print(value)
         var allInstructions = entry.GetAllInstructions().ToList();
 
         var phi = Assert.IsType<PhiInstruction>(allInstructions.Single(i => i is PhiInstruction));
+
         Assert.Equal("value", phi.Destination.Name);
         Assert.Equal(3, phi.Candidates.Count);
 
@@ -182,6 +196,7 @@ print(value)
 
         var call = Assert.IsType<CallInstruction>(allInstructions.Single(i => i is CallInstruction));
         var arg = Assert.Single(call.Arguments);
+
         Assert.Equal(phi.Destination, GetUnderlyingVariable(arg));
     }
 
@@ -215,6 +230,7 @@ print(value)
         var entry = ParseAndLower("return");
 
         var ret = Assert.IsType<ReturnInstruction>(entry.Instructions.Single());
+
         Assert.Empty(ret.Arguments);
         Assert.False(ret.UsesVariadic);
     }
@@ -225,6 +241,7 @@ print(value)
         var entry = ParseAndLower("return 1, 2");
 
         var ret = Assert.IsType<ReturnInstruction>(entry.Instructions.Last());
+
         Assert.False(ret.UsesVariadic);
         Assert.Equal(2, ret.Arguments.Count);
 
@@ -288,9 +305,11 @@ print(value)
         var allInstructions = entry.GetAllInstructions().ToList();
 
         var closureLoad = allInstructions.OfType<SetLocalInstruction>().First();
+
         Assert.Equal("m", closureLoad.Destination.Name);
 
         var parentLoads = entry.Instructions.OfType<LoadNumberInstruction>().ToList();
+
         Assert.Empty(parentLoads);
     }
 
@@ -329,6 +348,7 @@ print(value)
 
         // Since the local dies after the repeat, it should be treated as a global.
         var getGlobalInstruction = Assert.IsType<GetGlobalInstruction>(argument.GetWriteLocation());
+
         Assert.Equal("scoped", getGlobalInstruction.Global);
     }
 
@@ -351,9 +371,11 @@ print(value)
         Assert.IsType<LoadBooleanInstruction>(jumpIf.Condition.GetWriteLocation());
 
         var bodyBlock = jumpIf.TruthyTarget;
+
         Assert.Contains(bodyBlock.Instructions, i => i is LoadNumberInstruction);
 
         var bodyTerminator = Assert.IsType<JumpInstruction>(bodyBlock.Terminator);
+
         Assert.Equal(headerBlock, bodyTerminator.Target);
     }
 
@@ -388,12 +410,14 @@ print(value)
         var headerBlock = Assert.IsType<JumpInstruction>(entry.Terminator).Target;
 
         var phi = Assert.IsType<PhiInstruction>(headerBlock.Instructions.First());
+
         Assert.Equal("x", phi.Destination.Name);
 
         var jumpIf = Assert.IsType<JumpIfInstruction>(headerBlock.Terminator);
 
         var binary = Assert.IsType<BinaryInstruction>(jumpIf.Condition.GetWriteLocation());
         var lhs = GetUnderlyingVariable(binary.Left);
+
         Assert.Equal(phi.Destination, lhs);
     }
 
@@ -416,6 +440,7 @@ print(value)
 
         // Body should jump directly to the exit block
         var bodyJump = Assert.IsType<JumpInstruction>(bodyBlock.Terminator);
+
         Assert.Equal(exitBlock, bodyJump.Target);
 
         // The return should be reachable from the exit block.
@@ -441,12 +466,15 @@ print(value)
         var jumpIfInstruction = Assert.IsType<JumpIfInstruction>(headerBlock.Terminator);
         var bodyBlock = jumpIfInstruction.TruthyTarget;
 
-        var jumpInstruction = bodyBlock.Instructions.OfType<JumpInstruction>().Single(j => j.Target == headerBlock);
+        var jumpInstruction = bodyBlock.Instructions
+            .OfType<JumpInstruction>()
+            .Single(j => j.Target == headerBlock);
 
         Assert.NotNull(jumpInstruction);
 
 
         var loadNumberInstructions = bodyBlock.Instructions.OfType<LoadNumberInstruction>().ToList();
+
         Assert.DoesNotContain(loadNumberInstructions, l => l.Value == 99d);
     }
 
@@ -487,15 +515,21 @@ print(value)
         var allInstructions = entry.GetAllInstructions().ToList();
 
         var forNumericLoopInstructions = allInstructions.OfType<NumericForLoopInstruction>().ToList();
+
         Assert.Equal(2, forNumericLoopInstructions.Count);
 
-        var outerNumericForLoopInstruction = forNumericLoopInstructions.First(f => f.Body.GetAllInstructions().OfType<NumericForLoopInstruction>().Any());
+        var outerNumericForLoopInstruction = forNumericLoopInstructions.First(
+            f => f.Body.GetAllInstructions().OfType<NumericForLoopInstruction>().Any());
         var innerNumericForLoopInstruction = forNumericLoopInstructions.First(f => f != outerNumericForLoopInstruction);
 
         var outerExitBlock = outerNumericForLoopInstruction.Exit;
         var innerExitBlock = innerNumericForLoopInstruction.Exit;
 
-        var breakBlock = allInstructions.OfType<JumpInstruction>().Where(jumpInstruction => jumpInstruction.Target == innerExitBlock).Select(jumpInstruction => jumpInstruction.Parent).FirstOrDefault(block => block.Instructions.Any(instruction => instruction is SetLocalInstruction setLocalInstruction && setLocalInstruction.Destination.Name == "found"));
+        var breakBlock = allInstructions
+            .OfType<JumpInstruction>()
+            .Where(jumpInstruction => jumpInstruction.Target == innerExitBlock)
+            .Select(jumpInstruction => jumpInstruction.Parent)
+            .FirstOrDefault(block => block.Instructions.Any(instruction => instruction is SetLocalInstruction setLocalInstruction && setLocalInstruction.Destination.Name == "found"));
 
         Assert.NotNull(breakBlock);
         Assert.Contains(breakBlock.Successors, breakBlockSuccessors => breakBlockSuccessors == innerExitBlock);
@@ -527,6 +561,7 @@ print(value)
             allInstructions.Single(i => i is CallInstruction));
 
         var arg = Assert.Single(callInstruction.Arguments);
+
         Assert.Equal(counterCopy.Destination, GetUnderlyingVariable(arg));
     }
 

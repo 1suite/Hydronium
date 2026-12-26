@@ -36,8 +36,8 @@ public static class CalleeResolution
     {
         var resolved = ResolveTarget(caller, call);
 
-        // A call that forwards variadic values still has a nameable target — the
-        // edge is real — but it cannot be inlined, so the site says so.
+        // A call that forwards variadic values still has a nameable target â€” the
+        // edge is real â€” but it cannot be inlined, so the site says so.
         return resolved.IsResolved && (call.UsesVariadic || call.SetsVariadic)
             ? resolved with { Reason = UnresolvedCalleeReason.CalleeIsVariadic }
             : resolved;
@@ -65,15 +65,23 @@ public static class CalleeResolution
                     return ResolvedCallee.Unresolved(UnresolvedCalleeReason.CalleeTornDown);
                 }
 
-                return new ResolvedCallee(loadClosure.Value, UnresolvedCalleeReason.None, loadClosure.Parent.AssociatedClosure != caller);
+                return new ResolvedCallee(
+                    loadClosure.Value,
+                    UnresolvedCalleeReason.None,
+                    loadClosure.Parent.AssociatedClosure != caller);
+
             case LoadCellInstruction loadCell:
                 return ResolveCell(loadCell);
+
             case LoadArgumentInstruction:
                 return ResolvedCallee.Unresolved(UnresolvedCalleeReason.CalleeIsParameter);
+
             case PhiInstruction:
                 return ResolvedCallee.Unresolved(UnresolvedCalleeReason.CalleeIsPhi);
+
             case GetGlobalInstruction:
                 return ResolvedCallee.Unresolved(UnresolvedCalleeReason.CalleeIsGlobal);
+
             default:
                 return ResolvedCallee.Unresolved(UnresolvedCalleeReason.CalleeIsOther);
         }
@@ -94,9 +102,11 @@ public static class CalleeResolution
             {
                 case LoadNilInstruction:
                     continue;
+
                 case LoadClosureInstruction closure when stored is null:
                     stored = closure;
                     continue;
+
                 default:
                     return ResolvedCallee.Unresolved(UnresolvedCalleeReason.CalleeIsCell);
             }

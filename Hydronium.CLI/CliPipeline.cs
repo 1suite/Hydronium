@@ -24,6 +24,7 @@ public static class CliPipeline
     public static LuauIR LowerSource(string source)
     {
         var syntaxTree = ParseSource(source);
+
         return LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
     }
 

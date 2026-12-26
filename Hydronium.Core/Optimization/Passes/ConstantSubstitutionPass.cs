@@ -82,7 +82,8 @@ public class ConstantSubstitutionPass : IMutationPass
             string s => new LoadStringInstruction(s, destination, block),
             bool b => new LoadBooleanInstruction(b, destination, block),
             null => new LoadNilInstruction(destination, block),
-            _ => throw new UnreachableException($"Unsupported substitution type for '{constant}': {value.GetType().Name}")
+            _ =>
+                throw new UnreachableException($"Unsupported substitution type for '{constant}': {value.GetType().Name}")
         };
 
         destination.ReplaceWriteLocation(replacement);

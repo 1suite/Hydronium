@@ -12,18 +12,22 @@ public enum CostGrade
     /// Rarely executed: entry-level code outside any loop.
     /// </summary>
     Cold,
+
     /// <summary>
     /// Executed a handful of times, such as a loop body of a small loop.
     /// </summary>
     Cool,
+
     /// <summary>
     /// Executed often enough that its size matters, such as a body nested one level deep.
     /// </summary>
     Warm,
+
     /// <summary>
     /// Executed many times, such as a body nested in two loops.
     /// </summary>
     Hot,
+
     /// <summary>
     /// Executed very many times, such as a body nested in three or more loops.
     /// </summary>

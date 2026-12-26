@@ -1,12 +1,12 @@
 # Analyses
 
-`Hydronium.Core/Analysis/` provides the graph and syntax algorithms that lowering, the optimization passes, and the emitters rely on. All of them operate either on a `Closure`'s CFG or on the Loretta syntax tree.
+`Hydronium.Core/Analysis/` provides the graph and syntax algorithms that lowering, the optimization passes, and the emitters rely on. For SSA value, memory, loop and interprocedural queries, see [Semantic analyses](semantic-analyses.md).
 
 ## DominatorAnalysis
 
 `DominatorAnalysis.cs` computes immediate dominators with the Cooper, Harvey, and Kennedy iterative algorithm: DFS postorder from the entry block, reversed into reverse postorder, then a fixpoint where `idom(b)` is the intersection of the already-processed predecessors, using postorder indexes. It then stamps the dominator tree with entry/exit DFS numbers, so `Dominates(a, b)` is an O(1) interval check instead of a set lookup. It deliberately never materializes full dominator sets (that would be quadratic memory).
 
-API: construct with a `Closure`; `bool Dominates(dominator, block)`; `GetPreorder(closure)` yields blocks in dominator-tree preorder (unreachable blocks appended at the end), which is the order CSE walks blocks in.
+API: construct with a `Closure`; `bool Dominates(BasicBlock dominator, BasicBlock block)`; `GetPreorder(closure)` yields blocks in dominator-tree preorder (unreachable blocks appended at the end), which is the order CSE walks blocks in.
 
 ## PostDominatorAnalysis
 
@@ -24,7 +24,7 @@ API: construct with a `Closure`; `bool Dominates(dominator, block)`; `GetPreorde
 
 ## LoopTripCount
 
-`LoopTripCount.cs` is the single definition of "known trip count", shared by the loop unroller (which only duplicates a loop whose count is a small constant) and the cost model, which weights a loop body by how often it runs. `TryGetConstant(variable, out double)` reads a constant load through `GetRootWriteLocation`; `FromBounds(start, limit, step)` applies Luau semantics (a positive step counts up to `limit`, a negative one down to it, a zero step is unbounded and reports -1); `TryGet(NumericForLoopInstruction | BasicBlock, out long)` resolves the counter's initial value from the header phi candidate whose predecessor is not reachable from the header (every candidate that *is* reachable comes from a latch), falling back to the counter's own constant for a loop that no longer has a phi.
+`LoopTripCount.cs` is the single definition of "known trip count", shared by the loop unroller (which only duplicates a loop whose count is a small constant) and the cost model, which weights a loop body by how often it runs. `TryGetConstant(variable, out double value)` reads a constant load through `GetRootWriteLocation`; `FromBounds(start, limit, step)` applies Luau semantics (a positive step counts up to `limit`, a negative one down to it, a zero step is unbounded and reports -1); either overload, `TryGet(NumericForLoopInstruction loop, out long tripCount)` or `TryGet(BasicBlock header, out long tripCount)`, resolves the counter's initial value from the header phi candidate whose predecessor is not reachable from the header (every candidate that *is* reachable comes from a latch), falling back to the counter's own constant for a loop that no longer has a phi.
 
 ## CalleeResolution
 
@@ -46,10 +46,10 @@ A closure outside the root's nesting tree cannot be part of the graph, so buildi
 
 `CaptureScanner.cs` works on the **syntax tree**, not the IR. `Scan(parameterNames, body, out capturedLocalNames, out escapingNames)` walks a function body with a stack of bound names: any identifier that is not bound is "escaping"; nested function bodies are scanned recursively and their escaping names are merged upward, becoming `capturedLocalNames` of that nested function if they are bound in an outer scope, otherwise propagating outward. It understands if/elseif/else arms, while, repeat-until (whose condition sees the body's locals), do blocks, numeric and generic for (loop variables are bound in the body scope), local declarations (values are scanned before the names are bound), and local function / function declarations including the implicit `self` of method names.
 
-A second entry point, `CollectAssignedLocalNames(node, out names)`, lists names assigned without a local declaration inside a statement list. The frontend uses it on loop bodies to find loop-carried variables that need phis at the header.
+A second entry point, `CollectAssignedLocalNames(node, assignedNames)`, adds names assigned without a local declaration inside a statement list to a caller-provided `HashSet<string>`. The frontend uses it on loop bodies to find loop-carried variables that need phis at the header.
 
 During lowering, `CapturedLocalNames` is what turns a local into a `Cell` (see [Lowering to SSA IR](lowering.md)).
 
 ## AnalysisContext
 
-`AnalysisContext.cs` is the per-program cache: dominators, post-dominators, natural loops and loop nesting per closure, plus one program-wide `CallGraphAnalysis` and one `ExecutionCostModel`. `OptimizationPipeline.Run` publishes it on the IR (`ir.Analysis`) before the first sweep and invalidates it after every pass that reports a change, per closure or wholesale when the set of closures changes, so consumers query one signal instead of rebuilding heuristics. See [the execution cost model](execution-cost-model.md).
+`AnalysisContext.cs` is the per-program cache: dominators, post-dominators, natural loops and loop nesting per closure, plus a program-wide `CallGraphAnalysis`, `ExecutionCostModel`, and lazy [semantic analyses](semantic-analyses.md). `OptimizationPipeline.Run` publishes it on the IR (`ir.Analysis`) before the first sweep and invalidates it after every pass that reports a change, per closure or wholesale when the set of closures changes, so consumers query one signal instead of rebuilding heuristics. See [the execution cost model](execution-cost-model.md).

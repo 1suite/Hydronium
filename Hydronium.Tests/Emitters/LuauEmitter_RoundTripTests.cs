@@ -9,15 +9,22 @@ namespace Hydronium.Tests.Emitters;
 /// accepted by Loretta, which is what proves the emitter produced valid source.
 public class LuauEmitter_RoundTripTests : TestBase
 {
-    private static string Emit(string source) => new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    private static string Emit(string source)
+    {
+        return new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    }
 
-    private static string EmitMinified(string source) =>
-        new LuauEmitter { Minify = true }.Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    private static string EmitMinified(string source)
+    {
+        return new LuauEmitter { Minify = true }.Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    }
 
     private static void AssertValidLuau(string source)
     {
         var syntaxTree = LuaSyntaxTree.ParseText(source, Core.LuauFrontend.ParseOptions);
-        var errors = syntaxTree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var errors = syntaxTree
+            .GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(errors);
     }
@@ -27,6 +34,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit(source);
 
         Assert.False(string.IsNullOrWhiteSpace(emitted));
+
         AssertValidLuau(emitted);
 
         // Emitting must produce Luau the whole pipeline accepts again, so a second
@@ -38,18 +46,21 @@ public class LuauEmitter_RoundTripTests : TestBase
         var minified = EmitMinified(source);
 
         Assert.DoesNotContain('\n', minified);
+
         AssertValidLuau(minified);
         AssertValidLuau(EmitMinified(minified));
     }
 
     // The `local` lines of an emission, trimmed: the names the writer picked for the
     // captured locals are what these checks read.
-    private static List<string> EmitDeclarations(string source) =>
-        [.. Emit(source)
+    private static List<string> EmitDeclarations(string source)
+    {
+        return [.. Emit(source)
             .Split('\n')
             .Select(line => line.Trim())
             .Where(line => line.StartsWith("local ", StringComparison.Ordinal))
             .Select(line => line.Split(" = ", StringSplitOptions.None)[0])];
+    }
 
     [Theory]
     [InlineData("return")]
@@ -131,6 +142,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         Assert.Contains("local x", emitted, StringComparison.Ordinal);
         Assert.Contains("x = x + 1", emitted, StringComparison.Ordinal);
         Assert.DoesNotContain("[1]", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -146,6 +158,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.Contains("local total", emitted, StringComparison.Ordinal);
         Assert.Contains("total = total + ", emitted, StringComparison.Ordinal);
+
         AssertRoundTrips(source);
     }
 
@@ -166,6 +179,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.Contains("local x", declarations);
         Assert.Contains("local x_", declarations);
+
         AssertRoundTrips(source);
     }
 
@@ -180,6 +194,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.DoesNotContain("local v3", declarations);
         Assert.Contains("local c0", declarations);
+
         AssertRoundTrips(source);
     }
 
@@ -192,6 +207,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.Contains("for ", emitted, StringComparison.Ordinal);
         Assert.Contains("while ", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -205,6 +221,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit(source);
 
         AssertValidLuau(emitted);
+
         Assert.Contains("\\xff", emitted, StringComparison.Ordinal);
 
         var loads = ParseLowerAndOptimizeIr(emitted).RootClosure.Blocks
@@ -225,6 +242,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit(source);
 
         Assert.Equal(3, CountOccurrences(emitted, "function"));
+
         AssertValidLuau(emitted);
     }
 
@@ -238,6 +256,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.Equal(1, CountOccurrences(emitted, "if "));
         Assert.Contains("else", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -252,6 +271,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         Assert.Contains("1234", first, StringComparison.Ordinal);
         Assert.DoesNotContain("1234", second, StringComparison.Ordinal);
         Assert.Contains("5678", second, StringComparison.Ordinal);
+
         AssertValidLuau(second);
     }
 
@@ -264,6 +284,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         // The stores fold back into the constructor, so the table is one literal.
         Assert.Contains("{ \"x\", y = 3 }", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -273,6 +294,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit("print('hi')");
 
         Assert.Contains("print(\"hi\")", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -291,6 +313,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         Assert.Contains("local v0 = { 10, 20, 30 }", emitted, StringComparison.Ordinal);
         Assert.Contains("local v1 = {}", emitted, StringComparison.Ordinal);
         Assert.Equal(2, CountOccurrences(emitted, "local "));
+
         AssertValidLuau(emitted);
     }
 
@@ -302,6 +325,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit("local s = 'abc' return s:upper()");
 
         Assert.DoesNotContain("\"abc\":", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -316,6 +340,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit(source);
 
         Assert.Contains("= print", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -328,6 +353,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.Contains("for v2 = 1, v0 do", emitted, StringComparison.Ordinal);
         Assert.DoesNotContain("v2 = v2 + 1", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -339,6 +365,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit("local s = 0 for _, v in ipairs({ 1, 2 }) do s = s + v end return s");
 
         Assert.Contains("in ipairs({ 1, 2 }) do", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -350,6 +377,7 @@ public class LuauEmitter_RoundTripTests : TestBase
         var emitted = Emit("local t = { 1, 2 } return t");
 
         Assert.Contains("return { 1, 2 }", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -362,6 +390,7 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.Contains("in { 1, 2, 3 }, nil, nil do", emitted, StringComparison.Ordinal);
         Assert.DoesNotContain("local ", emitted, StringComparison.Ordinal);
+
         AssertValidLuau(emitted);
     }
 
@@ -378,12 +407,14 @@ public class LuauEmitter_RoundTripTests : TestBase
 
         Assert.Contains("[\"end\"] = 1", keyword, StringComparison.Ordinal);
         Assert.Contains("[\"two words\"] = 2", keyword, StringComparison.Ordinal);
+
         AssertValidLuau(keyword);
     }
 
     private static int CountOccurrences(string haystack, string needle)
     {
         var count = 0;
+
         for (var index = haystack.IndexOf(needle, StringComparison.Ordinal); index >= 0;
             index = haystack.IndexOf(needle, index + needle.Length, StringComparison.Ordinal))
         {

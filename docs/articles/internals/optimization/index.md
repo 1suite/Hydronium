@@ -5,10 +5,15 @@
 An `IMutationPass` is a single transformation over one closure. The name is deliberate: the pipeline is where optimizations live, but a pass is only required to mutate the IR, so the same contract carries instrumentation or reshaping passes that do not optimize anything:
 
 ```csharp
-bool Run(Closure closure);
+namespace Hydronium.Core.Optimization;
+
+public interface IMutationPass
+{
+    bool Run(Closure closure);
+}
 ```
 
-It returns whether the IR changed and keeps no state beyond a single `Run` call. Conventions every pass follows:
+`Run` returns whether the IR changed and keeps no state beyond a single `Run` call. Conventions every pass follows:
 
 - Iterate a snapshot of `block.Instructions` before removing; removals tombstone (`IsDead`) and the block compacts lazily on the next read.
 - Replace instructions with `PatchInstruction` / `PatchInstructionWithRange` and rebind destinations with `ReplaceWriteLocation`.
@@ -31,6 +36,16 @@ flowchart TD
 ```
 
 ```csharp
+using Hydronium.Core;
+using Hydronium.Core.Optimization;
+
+using Loretta.CodeAnalysis.Lua;
+
+const string source = "return 1 + 2";
+
+var syntaxTree = LuaSyntaxTree.ParseText(source, LuauFrontend.ParseOptions);
+var ir = LuauFrontend.Lower(syntaxTree.GetCompilationUnitRoot());
+
 var pipeline = OptimizationPipeline.CreateDefault();
 pipeline.Run(ir);
 ```

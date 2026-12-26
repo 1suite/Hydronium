@@ -8,6 +8,8 @@
   href: ir-model.md
 - name: Analyses
   href: analyses.md
+- name: Semantic analyses
+  href: semantic-analyses.md
 - name: The execution cost model
   href: execution-cost-model.md
 - name: The optimization pipeline

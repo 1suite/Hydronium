@@ -22,6 +22,7 @@ public static class CaptureScanner
         out HashSet<string> escapingNames)
     {
         var scope = new ScopeStack();
+
         foreach (var p in parameterNames)
         {
             scope.Bind(p);
@@ -35,11 +36,31 @@ public static class CaptureScanner
     private sealed class ScopeStack
     {
         private readonly Stack<HashSet<string>> _frames = new();
-        public ScopeStack() => _frames.Push([]);
-        public void Push() => _frames.Push([]);
-        public void Pop() => _frames.Pop();
-        public void Bind(string name) => _frames.Peek().Add(name);
-        public bool IsBound(string name) => _frames.Any(f => f.Contains(name));
+
+        public ScopeStack()
+        {
+            _frames.Push([]);
+        }
+
+        public void Push()
+        {
+            _frames.Push([]);
+        }
+
+        public void Pop()
+        {
+            _frames.Pop();
+        }
+
+        public void Bind(string name)
+        {
+            _frames.Peek().Add(name);
+        }
+
+        public bool IsBound(string name)
+        {
+            return _frames.Any(f => f.Contains(name));
+        }
     }
 
     /// <summary>
@@ -52,7 +73,10 @@ public static class CaptureScanner
         CollectAssignedLocalNames(node, assignedNames, new ScopeStack());
     }
 
-    private static void CollectAssignedLocalNames(StatementListSyntax node, HashSet<string> assignedNames, ScopeStack scope)
+    private static void CollectAssignedLocalNames(
+        StatementListSyntax node,
+        HashSet<string> assignedNames,
+        ScopeStack scope)
     {
         foreach (var statement in node.Statements)
         {
@@ -89,18 +113,21 @@ public static class CaptureScanner
                     scope.Push();
                     CollectAssignedLocalNames(ifStmt.Body, assignedNames, scope);
                     scope.Pop();
+
                     foreach (var elseIf in ifStmt.ElseIfClauses)
                     {
                         scope.Push();
                         CollectAssignedLocalNames(elseIf.Body, assignedNames, scope);
                         scope.Pop();
                     }
+
                     if (ifStmt.ElseClause is { } elseClause)
                     {
                         scope.Push();
                         CollectAssignedLocalNames(elseClause.ElseBody, assignedNames, scope);
                         scope.Pop();
                     }
+
                     break;
 
                 case WhileStatementSyntax w:
@@ -130,6 +157,7 @@ public static class CaptureScanner
 
                 case GenericForStatementSyntax gf:
                     scope.Push();
+
                     foreach (var id in gf.Identifiers)
                     {
                         scope.Bind(id.Name);
@@ -163,7 +191,12 @@ public static class CaptureScanner
 
             case AnonymousFunctionExpressionSyntax anonymousFunctionExpression:
                 {
-                    ScanNestedVariables(anonymousFunctionExpression.Parameters, anonymousFunctionExpression.Body, hasImplicitSelf: false, out _, out var nestedEscaping);
+                    ScanNestedVariables(
+                        anonymousFunctionExpression.Parameters,
+                        anonymousFunctionExpression.Body,
+                        hasImplicitSelf: false,
+                        out _,
+                        out var nestedEscaping);
                     MergeNestedVariables(scope, capturedLocalNames, escapingNames, nestedEscaping);
                     return;
                 }
@@ -171,7 +204,12 @@ public static class CaptureScanner
             case LocalFunctionDeclarationStatementSyntax localFuncDeclarationStatement:
                 {
                     scope.Bind(localFuncDeclarationStatement.Name.Name);
-                    ScanNestedVariables(localFuncDeclarationStatement.Parameters, localFuncDeclarationStatement.Body, hasImplicitSelf: false, out _, out var nestedEscaping);
+                    ScanNestedVariables(
+                        localFuncDeclarationStatement.Parameters,
+                        localFuncDeclarationStatement.Body,
+                        hasImplicitSelf: false,
+                        out _,
+                        out var nestedEscaping);
                     MergeNestedVariables(scope, capturedLocalNames, escapingNames, nestedEscaping);
                     return;
                 }
@@ -179,10 +217,16 @@ public static class CaptureScanner
             case FunctionDeclarationStatementSyntax functionDeclarationStatement:
                 {
                     CollectFreeVariablesFromFunctionName(functionDeclarationStatement.Name, scope, escapingNames);
-                    ScanNestedVariables(functionDeclarationStatement.Parameters, functionDeclarationStatement.Body, hasImplicitSelf: functionDeclarationStatement.Name is MethodFunctionNameSyntax, out _, out var nestedEscaping);
+                    ScanNestedVariables(
+                        functionDeclarationStatement.Parameters,
+                        functionDeclarationStatement.Body,
+                        hasImplicitSelf: functionDeclarationStatement.Name is MethodFunctionNameSyntax,
+                        out _,
+                        out var nestedEscaping);
                     MergeNestedVariables(scope, capturedLocalNames, escapingNames, nestedEscaping);
                     return;
                 }
+
             case LocalVariableDeclarationStatementSyntax localDeclarationStatement:
                 {
                     if (localDeclarationStatement.EqualsValues is not null)
@@ -200,11 +244,13 @@ public static class CaptureScanner
 
                     return;
                 }
+
             case NumericForStatementSyntax numericForStatement:
                 {
                     var numFor = numericForStatement;
                     CollectFreeVariables(numFor.InitialValue, scope, capturedLocalNames, escapingNames);
                     CollectFreeVariables(numFor.FinalValue, scope, capturedLocalNames, escapingNames);
+
                     if (numFor.StepValue is not null)
                     {
                         CollectFreeVariables(numFor.StepValue, scope, capturedLocalNames, escapingNames);
@@ -216,6 +262,7 @@ public static class CaptureScanner
                     scope.Pop();
                     return;
                 }
+
             case GenericForStatementSyntax genericForStatement:
                 {
                     foreach (var e in genericForStatement.Expressions)
@@ -224,6 +271,7 @@ public static class CaptureScanner
                     }
 
                     scope.Push();
+
                     foreach (var n in genericForStatement.Identifiers)
                     {
                         scope.Bind(n.Name);
@@ -233,12 +281,14 @@ public static class CaptureScanner
                     scope.Pop();
                     return;
                 }
+
             case IfStatementSyntax ifStatement:
                 {
                     CollectFreeVariables(ifStatement.Condition, scope, capturedLocalNames, escapingNames);
                     scope.Push();
                     CollectFreeVariables(ifStatement.Body, scope, capturedLocalNames, escapingNames);
                     scope.Pop();
+
                     foreach (var elseIf in ifStatement.ElseIfClauses)
                     {
                         CollectFreeVariables(elseIf.Condition, scope, capturedLocalNames, escapingNames);
@@ -246,14 +296,21 @@ public static class CaptureScanner
                         CollectFreeVariables(elseIf.Body, scope, capturedLocalNames, escapingNames);
                         scope.Pop();
                     }
+
                     if (ifStatement.ElseClause is not null)
                     {
                         scope.Push();
-                        CollectFreeVariables(ifStatement.ElseClause.ElseBody, scope, capturedLocalNames, escapingNames);
+                        CollectFreeVariables(
+                            ifStatement.ElseClause.ElseBody,
+                            scope,
+                            capturedLocalNames,
+                            escapingNames);
                         scope.Pop();
                     }
+
                     return;
                 }
+
             case WhileStatementSyntax whileStatement:
                 {
                     var whileStmt = whileStatement;
@@ -263,6 +320,7 @@ public static class CaptureScanner
                     scope.Pop();
                     return;
                 }
+
             case RepeatUntilStatementSyntax repeatUntilStatement:
                 {
                     scope.Push();
@@ -271,6 +329,7 @@ public static class CaptureScanner
                     scope.Pop();
                     return;
                 }
+
             case DoStatementSyntax doStatement:
                 {
                     scope.Push();
@@ -278,6 +337,7 @@ public static class CaptureScanner
                     scope.Pop();
                     return;
                 }
+
             case StatementListSyntax statementList:
                 {
                     foreach (var statement in statementList.Statements)
@@ -287,6 +347,7 @@ public static class CaptureScanner
 
                     return;
                 }
+
             default:
                 {
                     foreach (var child in node.ChildNodes())
@@ -343,9 +404,11 @@ public static class CaptureScanner
                 }
 
                 return;
+
             case MemberFunctionNameSyntax memberFunctionName:
                 CollectFreeVariablesFromFunctionName(memberFunctionName.BaseName, scope, escapingNames);
                 return;
+
             case MethodFunctionNameSyntax methodFunctionName:
                 CollectFreeVariablesFromFunctionName(methodFunctionName.BaseName, scope, escapingNames);
                 return;

@@ -22,6 +22,7 @@ public static class SsaVerifier
     public static void Verify(Closure closure, string stage, bool checkReadLocations = true)
     {
         var errors = Check(closure, checkReadLocations);
+
         if (errors.Count > 0)
         {
             throw new SsaVerificationException($"{stage} [closure with {closure.ArgumentCount} arg(s)]", errors);
@@ -40,17 +41,23 @@ public static class SsaVerifier
 
         var blocks = OrderBlocks(closure);
         var ids = new Dictionary<BasicBlock, int>();
+
         for (int i = 0; i < blocks.Count; i++)
         {
             ids[blocks[i]] = i;
         }
 
-        string B(BasicBlock block) => ids.TryGetValue(block, out int id) ? $"B{id}" : "B?(outside closure)";
+        string B(BasicBlock block)
+        {
+            return ids.TryGetValue(block, out int id) ? $"B{id}" : "B?(outside closure)";
+        }
+
         var blockSet = new HashSet<BasicBlock>(blocks);
 
         var reachable = new HashSet<BasicBlock>();
         var work = new Stack<BasicBlock>();
         work.Push(closure.AssociatedBlock);
+
         while (work.TryPop(out var current))
         {
             if (!reachable.Add(current))
@@ -101,7 +108,8 @@ public static class SsaVerifier
                 }
                 else if (!successor.Predecessors.Contains(block))
                 {
-                    errors.Add($"{B(block)}: is a successor-source of {B(successor)}, which doesn't list it as a predecessor");
+                    errors.Add(
+                        $"{B(block)}: is a successor-source of {B(successor)}, which doesn't list it as a predecessor");
                 }
             }
 
@@ -109,7 +117,8 @@ public static class SsaVerifier
             {
                 if (!predecessor.Successors.Contains(block))
                 {
-                    errors.Add($"{B(block)}: lists {B(predecessor)} as predecessor, which doesn't list it as a successor");
+                    errors.Add(
+                        $"{B(block)}: lists {B(predecessor)} as predecessor, which doesn't list it as a successor");
                 }
             }
 
@@ -133,17 +142,20 @@ public static class SsaVerifier
 
                 foreach (var p in preds.Except(candidatePreds))
                 {
-                    errors.Add($"{B(block)} #{i}: phi '{phi.Destination.Name}' has no candidate for predecessor {B(p)}");
+                    errors.Add(
+                        $"{B(block)} #{i}: phi '{phi.Destination.Name}' has no candidate for predecessor {B(p)}");
                 }
 
                 foreach (var p in candidatePreds.Distinct().Except(preds))
                 {
-                    errors.Add($"{B(block)} #{i}: phi '{phi.Destination.Name}' has a candidate from {B(p)}, which is not a predecessor");
+                    errors.Add(
+                        $"{B(block)} #{i}: phi '{phi.Destination.Name}' has a candidate from {B(p)}, which is not a predecessor");
                 }
 
                 foreach (var group in candidatePreds.GroupBy(p => p).Where(g => g.Count() > 1))
                 {
-                    errors.Add($"{B(block)} #{i}: phi '{phi.Destination.Name}' has {group.Count()} candidates for {B(group.Key)}");
+                    errors.Add(
+                        $"{B(block)} #{i}: phi '{phi.Destination.Name}' has {group.Count()} candidates for {B(group.Key)}");
                 }
             }
         }
@@ -160,15 +172,18 @@ public static class SsaVerifier
         foreach (var block in blocks)
         {
             var instructions = block.Instructions;
+
             for (int i = 0; i < instructions.Count; i++)
             {
                 var instruction = instructions[i];
                 var ops = Operands(instruction);
+
                 if (ops is null)
                 {
                     if (unknownTypes.Add(instruction.GetType()))
                     {
-                        errors.Add($"verifier doesn't know instruction '{instruction.GetType().Name}' (add it to Operands)");
+                        errors.Add(
+                            $"verifier doesn't know instruction '{instruction.GetType().Name}' (add it to Operands)");
                     }
 
                     continue;
@@ -178,11 +193,13 @@ public static class SsaVerifier
                 {
                     if (!defs.TryAdd(def, (block, i)))
                     {
-                        errors.Add($"'{def.Name}' is defined more than once (again at {B(block)} #{i}: {Describe(instruction)})");
+                        errors.Add(
+                            $"'{def.Name}' is defined more than once (again at {B(block)} #{i}: {Describe(instruction)})");
                     }
                     else if (def.IsFinalized && !ReferenceEquals(def.GetWriteLocation(), instruction))
                     {
-                        errors.Add($"'{def.Name}' has a stale write location (defined by {Describe(instruction)} at {B(block)} #{i})");
+                        errors.Add(
+                            $"'{def.Name}' has a stale write location (defined by {Describe(instruction)} at {B(block)} #{i})");
                     }
                 }
             }
@@ -191,14 +208,21 @@ public static class SsaVerifier
         // Every use is defined, registered, and dominated by its definition
         var dominators = new DominatorAnalysis(closure);
 
-        void CheckUse(Variable variable, Instruction user, BasicBlock userBlock, int userIndex,
-            BasicBlock atBlock, int atIndex, string what)
+        void CheckUse(
+            Variable variable,
+            Instruction user,
+            BasicBlock userBlock,
+            int userIndex,
+            BasicBlock atBlock,
+            int atIndex,
+            string what)
         {
             string where = $"{B(userBlock)} #{userIndex}: {Describe(user)}";
 
             if (checkReadLocations && !variable.GetReadLocations().Contains(user))
             {
-                errors.Add($"{where}: {what} '{variable.Name}' is not registered in its read locations (DCE may delete its definition)");
+                errors.Add(
+                    $"{where}: {what} '{variable.Name}' is not registered in its read locations (DCE may delete its definition)");
             }
 
             if (!defs.TryGetValue(variable, out var def))
@@ -208,6 +232,7 @@ public static class SsaVerifier
             }
 
             bool ok;
+
             if (def.Block == atBlock)
             {
                 ok = def.Index < atIndex;
@@ -223,7 +248,8 @@ public static class SsaVerifier
 
             if (!ok)
             {
-                errors.Add($"{where}: {what} '{variable.Name}' is defined at {B(def.Block)} #{def.Index}, which does not dominate the use");
+                errors.Add(
+                    $"{where}: {what} '{variable.Name}' is defined at {B(def.Block)} #{def.Index}, which does not dominate the use");
             }
         }
 
@@ -235,6 +261,7 @@ public static class SsaVerifier
             }
 
             var instructions = block.Instructions;
+
             for (int i = 0; i < instructions.Count; i++)
             {
                 var instruction = instructions[i];
@@ -252,6 +279,7 @@ public static class SsaVerifier
                 }
 
                 var ops = Operands(instruction);
+
                 if (ops is null)
                 {
                     continue;
@@ -267,14 +295,17 @@ public static class SsaVerifier
         return errors;
     }
 
-    private static BasicBlock[] Targets(Instruction? terminator) => terminator switch
+    private static BasicBlock[] Targets(Instruction? terminator)
     {
-        JumpInstruction j => [j.Target],
-        JumpIfInstruction j => [j.TruthyTarget, j.FalsyTarget],
-        NumericForLoopInstruction n => [n.Body, n.Exit],
-        GenericForLoopInstruction g => [g.Body, g.Exit],
-        _ => [],
-    };
+        return terminator switch
+        {
+            JumpInstruction j => [j.Target],
+            JumpIfInstruction j => [j.TruthyTarget, j.FalsyTarget],
+            NumericForLoopInstruction n => [n.Body, n.Exit],
+            GenericForLoopInstruction g => [g.Body, g.Exit],
+            _ => [],
+        };
+    }
 
     private static Ops? Operands(Instruction instruction)
     {
@@ -287,6 +318,7 @@ public static class SsaVerifier
     {
         var name = instruction.GetType().Name.Replace("Instruction", "");
         var ops = Operands(instruction);
+
         return ops is { Defs.Length: > 0 } ? $"{name} -> {ops.Defs[0].Name}" : name;
     }
 
@@ -306,6 +338,7 @@ public static class SsaVerifier
             }
 
             order.Add(block);
+
             foreach (var successor in block.Successors)
             {
                 queue.Enqueue(successor);

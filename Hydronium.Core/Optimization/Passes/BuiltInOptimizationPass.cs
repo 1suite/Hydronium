@@ -123,11 +123,16 @@ public class BuiltInOptimizationPass : IContextualMutationPass
     /// </summary>
     /// <param name="closure">The closure to optimize.</param>
     /// <returns>True when the pass changed the IR.</returns>
-    public bool Run(Closure closure) => Run(closure, closure.GetAllInstructions());
+    public bool Run(Closure closure)
+    {
+        return Run(closure, closure.GetAllInstructions());
+    }
 
     /// <inheritdoc/>
-    public bool Run(Closure closure, AnalysisContext context) =>
-        Run(closure, context.IR.GetAllClosures().SelectMany(candidate => candidate.GetAllInstructions()));
+    public bool Run(Closure closure, AnalysisContext context)
+    {
+        return Run(closure, context.IR.GetAllClosures().SelectMany(candidate => candidate.GetAllInstructions()));
+    }
 
     private static bool Run(Closure closure, IEnumerable<Instruction> programInstructions)
     {
@@ -153,6 +158,7 @@ public class BuiltInOptimizationPass : IContextualMutationPass
                         .Where(write => !write.IsDead)
                         .Select(write => write.Global)
                         .ToHashSet(StringComparer.Ordinal);
+
                     if (reassignedGlobals.Contains(global))
                     {
                         continue;
@@ -189,11 +195,13 @@ public class BuiltInOptimizationPass : IContextualMutationPass
             case GetGlobalInstruction getGlobal:
                 global = getGlobal.Global;
                 return BuiltInsMapping.TryGetValue(global, out builtIn);
+
             case GetTableInstruction getTable when
                 getTable.Key.GetWriteLocation() is LoadStringInstruction key
                 && getTable.Table.GetWriteLocation() is GetGlobalInstruction tableGlobal:
                 global = tableGlobal.Global;
                 return BuiltInsMapping.TryGetValue($"{global}.{key.Value}", out builtIn);
+
             default:
                 global = string.Empty;
                 builtIn = default;
@@ -204,11 +212,14 @@ public class BuiltInOptimizationPass : IContextualMutationPass
     private static bool FoldCall(BasicBlock block, ICallInstruction call, BuiltIn builtIn)
     {
         var callArgumentObjects = new object[call.Arguments.Count];
+
         // we can only fold if all the arguments are constant, and the built-in function is pure
         var canFold = !call.UsesVariadic;
+
         for (var i = 0; i < call.Arguments.Count && canFold; i++)
         {
             var arg = call.Arguments[i];
+
             if (arg.GetWriteLocation() is IConstantInstruction loadConstant)
             {
                 callArgumentObjects[i] = loadConstant.Value!; // It may be null to represent nil
@@ -220,6 +231,7 @@ public class BuiltInOptimizationPass : IContextualMutationPass
         }
 
         var result = BuiltInFolder.Fold(builtIn, callArgumentObjects, out bool successfullyFolded);
+
         if (!successfullyFolded)
         {
             return false;
@@ -281,6 +293,7 @@ public class BuiltInOptimizationPass : IContextualMutationPass
                     dest1 = loadVariadicInstruction.Destinations[1];
 
                     var loadNilInstructions = new LoadNilInstruction[loadVariadicInstruction.Destinations.Count];
+
                     for (int i = 2; i < loadNilInstructions.Length; i++)
                     {
                         var destination = loadVariadicInstruction.Destinations[i];
@@ -320,7 +333,8 @@ public class BuiltInOptimizationPass : IContextualMutationPass
         {
             dest0 = call.Destinations[0];
             dest1 = call.Destinations.Count == 2
-                ? call.Destinations[1] : null!;
+                ? call.Destinations[1]
+                : null!;
         }
 
         Debug.Assert(dest0 is not null); // required
@@ -333,28 +347,37 @@ public class BuiltInOptimizationPass : IContextualMutationPass
             case double d:
                 instr0 = new LoadNumberInstruction(d, dest0, block);
                 break;
+
             // Math Frexp special edge case
             case (double mantissa, int exponent):
                 instr0 = new LoadNumberInstruction(mantissa, dest0, block);
+
                 if (dest1 is not null)
                 {
                     instr1 = new LoadNumberInstruction(exponent, dest1, block);
                 }
+
                 break;
+
             // Math Modf special edge case
             case (double integer, double fraction):
                 instr0 = new LoadNumberInstruction(integer, dest0, block);
+
                 if (dest1 is not null)
                 {
                     instr1 = new LoadNumberInstruction(fraction, dest1, block);
                 }
+
                 break;
+
             case string s:
                 instr0 = new LoadStringInstruction(s, dest0, block);
                 break;
+
             case bool b:
                 instr0 = new LoadBooleanInstruction(b, dest0, block);
                 break;
+
             case null:
                 instr0 = new LoadNilInstruction(dest0, block);
                 break;

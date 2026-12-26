@@ -14,10 +14,12 @@ public sealed class JumpIfInstruction(
     /// The condition variable.
     /// </summary>
     public Variable Condition = condition;
+
     /// <summary>
     /// The block jumped to when the condition is truthy.
     /// </summary>
     public BasicBlock TruthyTarget = truthyTarget;
+
     /// <summary>
     /// The block jumped to when the condition is falsy.
     /// </summary>
@@ -27,9 +29,16 @@ public sealed class JumpIfInstruction(
     public override int Cost => 3;
 
     /// <inheritdoc/>
-    protected override JumpIfInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override JumpIfInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
-        return new JumpIfInstruction(MapVariable(variables, Condition), MapBlock(blocks, TruthyTarget), MapBlock(blocks, FalsyTarget), parent);
+        return new JumpIfInstruction(
+            MapVariable(variables, Condition),
+            MapBlock(blocks, TruthyTarget),
+            MapBlock(blocks, FalsyTarget),
+            parent);
     }
 
     /// <inheritdoc/>

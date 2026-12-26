@@ -9,10 +9,12 @@ public sealed class IfNode(Variable condition, StructuredNode then, StructuredNo
     /// The condition variable.
     /// </summary>
     public Variable Condition = condition;
+
     /// <summary>
     /// The then branch.
     /// </summary>
     public StructuredNode Then = then;
+
     /// <summary>
     /// The else branch, if any.
     /// </summary>

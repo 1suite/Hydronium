@@ -124,7 +124,9 @@ public sealed record CostWeights
     {
         if (GradeThresholds.Count != 4)
         {
-            throw new ArgumentException("Grade thresholds must have exactly four entries, one per grade below Critical.", nameof(GradeThresholds));
+            throw new ArgumentException(
+                "Grade thresholds must have exactly four entries, one per grade below Critical.",
+                nameof(GradeThresholds));
         }
 
         for (var index = 1; index < GradeThresholds.Count; index++)

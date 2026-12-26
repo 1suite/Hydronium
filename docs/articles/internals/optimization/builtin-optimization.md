@@ -6,7 +6,7 @@ The pass maps global paths (`math.floor`, `bit32.band`, ...) to the `BuiltIn` en
 
 Two outcomes:
 
-1. **Fold**: if every argument is constant (`IConstantInstruction`), `BuiltInFolder.Fold(builtIn, args, out couldFold)` evaluates the builtin purely and the call is replaced by `LoadNumber`/`LoadString`/`LoadBoolean`/`LoadNil` instructions via `PatchInstructionWithRange`. Multi-result builtins (`math.frexp`, `math.modf`) fill all destinations. Pure calls with no destinations are discarded. `assert` is deliberately never folded. Variadic consumers are rewired: a following `IVariadicInstruction` gets the folded arguments appended, extra `LoadVariadic` destinations are nil-filled, and `AppendListVariadic` becomes a plain `AppendList`.
+1. **Fold**: if every argument is constant (`IConstantInstruction`), `BuiltInFolder.Fold(builtIn, arguments, out bool couldFold)` evaluates the builtin purely and the call is replaced by `LoadNumber`/`LoadString`/`LoadBoolean`/`LoadNil` instructions via `PatchInstructionWithRange`. Multi-result builtins (`math.frexp`, `math.modf`) fill all destinations. Pure calls with no destinations are discarded. `assert` is deliberately never folded. Variadic consumers are rewired: a following `IVariadicInstruction` gets the folded arguments appended, extra `LoadVariadic` destinations are nil-filled, and `AppendListVariadic` becomes a plain `AppendList`.
 2. **Fast call**: if the arguments are not constant, the `Call` is swapped for a `FastCallInstruction` (cost 25 instead of 50), re-registering read locations and write locations. Existing `FastCallInstruction`s with constant arguments are folded the same way.
 
 At emission, `LuauBuiltInNames` maps the enum back to source names so fast calls lower to ordinary `math.floor(...)` calls.

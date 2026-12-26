@@ -9,6 +9,7 @@ public class Cell(string name, Closure declaringClosure)
     /// The cell's source-level name.
     /// </summary>
     public string Name = name;
+
     /// <summary>
     /// The closure that owns this captured local.
     /// </summary>
@@ -20,7 +21,10 @@ public class Cell(string name, Closure declaringClosure)
     /// Registers <paramref name="instruction"/> as a reference to this cell.
     /// </summary>
     /// <param name="instruction">The instruction now referencing the cell.</param>
-    public void AddReference(Instruction instruction) => _references.Add(instruction);
+    public void AddReference(Instruction instruction)
+    {
+        _references.Add(instruction);
+    }
 
     /// <summary>
     /// Unregisters <paramref name="instruction"/> as a reference to this cell.
@@ -38,5 +42,8 @@ public class Cell(string name, Closure declaringClosure)
     /// Every instruction currently referencing this cell.
     /// </summary>
     /// <returns>Every instruction referencing this cell.</returns>
-    public IReadOnlyList<Instruction> GetReferences() => _references;
+    public IReadOnlyList<Instruction> GetReferences()
+    {
+        return _references;
+    }
 }

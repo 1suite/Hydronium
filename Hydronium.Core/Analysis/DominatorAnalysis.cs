@@ -49,6 +49,7 @@ public class DominatorAnalysis
     public IEnumerable<BasicBlock> GetPreorder(Closure closure)
     {
         var children = new Dictionary<BasicBlock, List<BasicBlock>>();
+
         foreach (var (block, idom) in _immediateDominators)
         {
             if (block == idom)
@@ -71,6 +72,7 @@ public class DominatorAnalysis
         while (stack.Count > 0)
         {
             var block = stack.Pop();
+
             if (!visited.Add(block))
             {
                 continue;
@@ -115,6 +117,7 @@ public class DominatorAnalysis
             if (successors.MoveNext())
             {
                 var next = successors.Current;
+
                 if (visited.Add(next))
                 {
                     stack.Push((next, next.Successors.GetEnumerator()));
@@ -132,13 +135,18 @@ public class DominatorAnalysis
         reversePostOrder.Reverse();
 
         var postIndex = new Dictionary<BasicBlock, int>();
+
         for (int i = 0; i < postOrder.Count; i++)
         {
             postIndex[postOrder[i]] = i;
         }
 
         _immediateDominators.Clear();
-        foreach (var kv in ComputeImmediateDominators(entryBlock, reversePostOrder, postIndex))
+
+        foreach (var kv in ComputeImmediateDominators(
+            entryBlock,
+            reversePostOrder,
+            postIndex))
         {
             _immediateDominators[kv.Key] = kv.Value;
         }
@@ -149,6 +157,7 @@ public class DominatorAnalysis
     private void ComputeDominatorTreeStamps(Closure closure)
     {
         var children = new Dictionary<BasicBlock, List<BasicBlock>>();
+
         foreach (var (block, immediateDominator) in _immediateDominators)
         {
             if (block == immediateDominator)
@@ -212,7 +221,10 @@ public class DominatorAnalysis
     }
 
 
-    private static Dictionary<BasicBlock, BasicBlock> ComputeImmediateDominators(BasicBlock entry, List<BasicBlock> reversePostorder, Dictionary<BasicBlock, int> postIndex)
+    private static Dictionary<BasicBlock, BasicBlock> ComputeImmediateDominators(
+        BasicBlock entry,
+        List<BasicBlock> reversePostorder,
+        Dictionary<BasicBlock, int> postIndex)
     {
         var immediateDominator = new Dictionary<BasicBlock, BasicBlock> { [entry] = entry };
         bool changed;
@@ -220,6 +232,7 @@ public class DominatorAnalysis
         do
         {
             changed = false;
+
             foreach (var block in reversePostorder)
             {
                 if (block == entry)
@@ -228,6 +241,7 @@ public class DominatorAnalysis
                 }
 
                 BasicBlock? newImmediateDominator = null;
+
                 foreach (var predecessor in block.Predecessors)
                 {
                     if (!immediateDominator.ContainsKey(predecessor))
@@ -235,7 +249,9 @@ public class DominatorAnalysis
                         continue;
                     }
 
-                    newImmediateDominator = newImmediateDominator == null ? predecessor : Intersect(predecessor, newImmediateDominator, immediateDominator, postIndex);
+                    newImmediateDominator = newImmediateDominator == null
+                        ? predecessor
+                        : Intersect(predecessor, newImmediateDominator, immediateDominator, postIndex);
                 }
 
                 if (newImmediateDominator == null)
@@ -243,7 +259,8 @@ public class DominatorAnalysis
                     continue;
                 }
 
-                if (!immediateDominator.TryGetValue(block, out var current) || current != newImmediateDominator)
+                if (!immediateDominator.TryGetValue(block, out var current)
+                    || current != newImmediateDominator)
                 {
                     immediateDominator[block] = newImmediateDominator;
                     changed = true;
@@ -254,7 +271,11 @@ public class DominatorAnalysis
         return immediateDominator;
     }
 
-    private static BasicBlock Intersect(BasicBlock a, BasicBlock b, Dictionary<BasicBlock, BasicBlock> idom, Dictionary<BasicBlock, int> postIndex)
+    private static BasicBlock Intersect(
+        BasicBlock a,
+        BasicBlock b,
+        Dictionary<BasicBlock, BasicBlock> idom,
+        Dictionary<BasicBlock, int> postIndex)
     {
         while (a != b)
         {
@@ -268,6 +289,7 @@ public class DominatorAnalysis
                 b = idom[b];
             }
         }
+
         return a;
     }
 }

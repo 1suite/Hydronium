@@ -54,7 +54,11 @@ public sealed class ExecutionCostModel
         var effective = weights ?? CostWeights.Default;
         effective.Validate();
 
-        return SumBlockCosts(closure, effective, new NaturalLoopAnalysis(closure), new PostDominatorAnalysis(closure));
+        return SumBlockCosts(
+            closure,
+            effective,
+            new NaturalLoopAnalysis(closure),
+            new PostDominatorAnalysis(closure));
     }
 
     /// <summary>
@@ -123,7 +127,15 @@ public sealed class ExecutionCostModel
         if (!_closureIndex.TryGetValue(closure, out var index))
         {
             // Not reachable from the root: nothing can be said about its callers.
-            return new ClosureCost(Version, Weights.GetGrade(local), local, local, 0, 0, 0, graph.GetUnresolvedSiteCount(closure));
+            return new ClosureCost(
+                Version,
+                Weights.GetGrade(local),
+                local,
+                local,
+                0,
+                0,
+                0,
+                graph.GetUnresolvedSiteCount(closure));
         }
 
         var callerHeat = _callerHeat![index];
@@ -146,7 +158,11 @@ public sealed class ExecutionCostModel
 
     // Sums the weighted block costs of a closure with the analyses a caller
     // already has, so the inliner and the context share one formula.
-    private static double SumBlockCosts(Closure closure, CostWeights weights, NaturalLoopAnalysis loops, PostDominatorAnalysis postDominators)
+    private static double SumBlockCosts(
+        Closure closure,
+        CostWeights weights,
+        NaturalLoopAnalysis loops,
+        PostDominatorAnalysis postDominators)
     {
         var entry = closure.AssociatedBlock;
         var total = 0.0;
@@ -159,7 +175,12 @@ public sealed class ExecutionCostModel
         return total;
     }
 
-    private static BlockCost ComputeBlockCost(BasicBlock block, CostWeights weights, NaturalLoopAnalysis loops, PostDominatorAnalysis postDominators, BasicBlock entry)
+    private static BlockCost ComputeBlockCost(
+        BasicBlock block,
+        CostWeights weights,
+        NaturalLoopAnalysis loops,
+        PostDominatorAnalysis postDominators,
+        BasicBlock entry)
     {
         var alwaysExecuted = postDominators.PostDominates(block, entry);
         var nestingDepth = 0;
@@ -178,9 +199,15 @@ public sealed class ExecutionCostModel
 
         frequency *= alwaysExecuted ? weights.AlwaysExecutedWeight : weights.GuardedWeight;
 
-        var cost = block.Instructions.Sum(instruction => (double)instruction.Cost);
+        var cost = block.LiveInstructions.Sum(instruction => (double)instruction.Cost);
 
-        return new BlockCost(Version, weights.GetGrade(frequency * cost), frequency, cost, nestingDepth, alwaysExecuted);
+        return new BlockCost(
+            Version,
+            weights.GetGrade(frequency * cost),
+            frequency,
+            cost,
+            nestingDepth,
+            alwaysExecuted);
     }
 
     // A loop the unroller left behind either runs more than MaxTripCount times or
@@ -268,7 +295,8 @@ public sealed class ExecutionCostModel
 
         // An unresolved call could target any closure whose address escaped, so
         // its heat is spread evenly over them instead of being dropped.
-        foreach (var site in graph.CallSites.Where(site => !site.IsResolved && site.Kind is not CallSiteKind.Builtin))
+        foreach (var site in graph.CallSites.Where(
+            site => !site.IsResolved && site.Kind is not CallSiteKind.Builtin))
         {
             if (!_closureIndex.TryGetValue(site.Caller, out var callerIndex) || addressTaken.Count is 0)
             {

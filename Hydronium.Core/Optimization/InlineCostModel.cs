@@ -36,7 +36,10 @@ public static class InlineCostModel
     /// </summary>
     /// <param name="closure">The closure to cost.</param>
     /// <returns>The weighted cost of <paramref name="closure"/>'s body.</returns>
-    public static long GetClosureCost(Closure closure) => (long)ExecutionCostModel.GetLocalCost(closure, CostWeights.Legacy);
+    public static long GetClosureCost(Closure closure)
+    {
+        return (long)ExecutionCostModel.GetLocalCost(closure, CostWeights.Legacy);
+    }
 
     // Runtime cost removed per inlined site: the call is replaced by a jump.
     /// <summary>
@@ -44,7 +47,10 @@ public static class InlineCostModel
     /// </summary>
     /// <param name="callInstruction">The call instruction being inlined.</param>
     /// <returns>The runtime cost removed per inlined site.</returns>
-    public static int GetCallSavings(Instruction callInstruction) => callInstruction.Cost - 1;
+    public static int GetCallSavings(Instruction callInstruction)
+    {
+        return callInstruction.Cost - 1;
+    }
 
     /// <summary>
     /// Whether to inline <paramref name="callee"/> at <paramref name="callSiteCount"/> call site(s).

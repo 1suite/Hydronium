@@ -6,25 +6,35 @@ namespace Hydronium.Core.Instructions;
 /// <summary>
 /// A call of a closure-valued variable.
 /// </summary>
-public sealed class CallInstruction(Variable callee, List<Variable> arguments, List<Variable> destinations, bool usesVariadic, bool setsVariadic, BasicBlock block)
+public sealed class CallInstruction(
+    Variable callee,
+    List<Variable> arguments,
+    List<Variable> destinations,
+    bool usesVariadic,
+    bool setsVariadic,
+    BasicBlock block)
     : Instruction(block), ICallInstruction
 {
     /// <summary>
     /// The function value being called.
     /// </summary>
     public Variable Callee = callee;
+
     /// <summary>
     /// The call arguments.
     /// </summary>
     public List<Variable> Arguments { get; } = arguments;
+
     /// <summary>
     /// The variables receiving the call results.
     /// </summary>
     public List<Variable> Destinations { get; } = destinations;
+
     /// <summary>
     /// Whether the call passes the variadic arguments along.
     /// </summary>
     public bool UsesVariadic { get; set; } = usesVariadic;
+
     /// <summary>
     /// Whether the call results fill the variadic slots.
     /// </summary>
@@ -34,9 +44,18 @@ public sealed class CallInstruction(Variable callee, List<Variable> arguments, L
     public override int Cost => 50;
 
     /// <inheritdoc/>
-    protected override CallInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override CallInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
-        return new CallInstruction(MapVariable(variables, Callee), MapVariables(variables, Arguments), MapVariables(variables, Destinations), UsesVariadic, SetsVariadic, parent);
+        return new CallInstruction(
+            MapVariable(variables, Callee),
+            MapVariables(variables, Arguments),
+            MapVariables(variables, Destinations),
+            UsesVariadic,
+            SetsVariadic,
+            parent);
     }
 
     // Callee can either be a LoadClosureInstruction or a SetLocalInstruction with
@@ -49,7 +68,9 @@ public sealed class CallInstruction(Variable callee, List<Variable> arguments, L
     {
         var writeLocation = Callee.GetRootWriteLocation();
 
-        return writeLocation is LoadClosureInstruction loadClosureInstruction ? loadClosureInstruction.Value : null;
+        return writeLocation is LoadClosureInstruction loadClosureInstruction
+            ? loadClosureInstruction.Value
+            : null;
     }
 
     /// <inheritdoc/>

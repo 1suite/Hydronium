@@ -10,6 +10,7 @@ public sealed class SetGlobalInstruction(Variable source, string global, BasicBl
     /// The value written.
     /// </summary>
     public Variable Source = source;
+
     /// <summary>
     /// The global's name.
     /// </summary>
@@ -19,7 +20,10 @@ public sealed class SetGlobalInstruction(Variable source, string global, BasicBl
     public override int Cost => 5;
 
     /// <inheritdoc/>
-    protected override SetGlobalInstruction CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
+    protected override SetGlobalInstruction CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
     {
         return new SetGlobalInstruction(MapVariable(variables, Source), Global, parent);
     }

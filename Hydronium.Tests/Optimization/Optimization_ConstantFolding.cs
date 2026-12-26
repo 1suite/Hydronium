@@ -44,6 +44,7 @@ public class Optimization_ConstantFolding : TestBase
         var argument = Assert.Single(returnInstruction.Arguments);
 
         var loadNumberInstruction = Assert.IsType<LoadNumberInstruction>(argument.GetRootWriteLocation());
+
         Assert.Equal(1, loadNumberInstruction.Value);
     }
 
@@ -94,7 +95,11 @@ public class Optimization_ConstantFolding : TestBase
     [InlineData("false", "or", "true", true)]
     [InlineData("true", "or", "true", true)]
     [InlineData("false", "or", "false", true)]
-    public void Optimization_ConstantFolding_FoldBinaryInstructionAndGetBooleanBinaryCircuitTruthiness_ShouldHandleTruthinessesCorrectly(string objA, string op, string objB, bool shouldFold)
+    public void Optimization_ConstantFolding_FoldBinaryInstructionAndGetBooleanBinaryCircuitTruthiness_ShouldHandleTruthinessesCorrectly(
+        string objA,
+        string op,
+        string objB,
+        bool shouldFold)
     {
         var entry = ParseLowerAndOptimize(@$"
             if {objA} {op} {objB} then
@@ -106,6 +111,7 @@ public class Optimization_ConstantFolding : TestBase
 
         // When not folded, the entry block's terminator is a JumpIf instruction.
         var isFolded = entry.Terminator is ReturnInstruction;
+
         Assert.Equal(shouldFold, isFolded);
     }
 
@@ -196,7 +202,10 @@ public class Optimization_ConstantFolding : TestBase
     [InlineData(true, false, "2.5!")]   // number .. string
     [InlineData(false, true, "!2.5")]   // string .. number
     [InlineData(true, true, "2.52.5")]  // number .. number
-    public void Optimization_ConstantFolding_ShouldFormatConcatenatedNumbersInvariantly(bool leftIsNumber, bool rightIsNumber, string expected)
+    public void Optimization_ConstantFolding_ShouldFormatConcatenatedNumbersInvariantly(
+        bool leftIsNumber,
+        bool rightIsNumber,
+        string expected)
     {
         // Folding a number into a concatenation turns it into program text, so the culture of
         // the machine that compiles must never reach it: on a comma-decimal host `2.5 .. "!"`
@@ -206,6 +215,7 @@ public class Optimization_ConstantFolding : TestBase
         CultureInfo.CurrentCulture = CommaDecimalCulture();
 
         string? folded;
+
         try
         {
             var closure = new Closure(0, false, null);
@@ -222,6 +232,7 @@ public class Optimization_ConstantFolding : TestBase
             var changed = new ConstantFoldingPass().Run(closure);
 
             Assert.True(changed);
+
             folded = Assert.IsType<LoadStringInstruction>(destination.GetWriteLocation()).Value;
         }
         finally

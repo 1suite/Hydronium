@@ -89,23 +89,29 @@ public class DeadCodeEliminationPass : IMutationPass
                     case JumpInstruction jumpTerminator:
                         FixPhiNodes(jumpTerminator.Target, knownBlock, block);
                         break;
+
                     case JumpIfInstruction jumpIfTerminator:
                         FixPhiNodes(jumpIfTerminator.FalsyTarget, knownBlock, block);
                         FixPhiNodes(jumpIfTerminator.TruthyTarget, knownBlock, block);
                         break;
+
                     // Required
                     case GenericForLoopInstruction genericForLoopTerminator:
                         FixPhiNodes(genericForLoopTerminator.Body, knownBlock, block);
                         FixPhiNodes(genericForLoopTerminator.Exit, knownBlock, block);
                         break;
+
                     case NumericForLoopInstruction numericForLoopTerminator:
                         FixPhiNodes(numericForLoopTerminator.Body, knownBlock, block);
                         FixPhiNodes(numericForLoopTerminator.Exit, knownBlock, block);
                         break;
+
                     case ReturnInstruction:
                         break;
+
                     default:
-                        throw new UnreachableException($"Unexpected terminator of type '{block.Terminator.GetType().Name}'");
+                        throw new UnreachableException(
+                            $"Unexpected terminator of type '{block.Terminator.GetType().Name}'");
                 }
 
                 changed = true;
@@ -138,6 +144,7 @@ public class DeadCodeEliminationPass : IMutationPass
 
         // Disconnect the dead branch
         currentBlock.RemoveSuccessor(deadBlock);
+
         if (deadBlockHasOtherPredecessors)
         {
             foreach (var phi in deadBlock.Instructions.OfType<PhiInstruction>().ToList())
@@ -205,7 +212,8 @@ public class DeadCodeEliminationPass : IMutationPass
                     continue;
                 }
 
-                if (phi.Candidates.Any(candidate => ReferenceEquals(candidate.Value, instruction.Destination) && candidate.Predecessor != deadBlock))
+                if (phi.Candidates.Any(
+                    candidate => ReferenceEquals(candidate.Value, instruction.Destination) && candidate.Predecessor != deadBlock))
                 {
                     return true;
                 }

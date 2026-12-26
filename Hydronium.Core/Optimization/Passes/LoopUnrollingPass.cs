@@ -74,7 +74,8 @@ public class LoopUnrollingPass : IMutationPass
             return false;
         }
 
-        var preheader = header.Predecessors.FirstOrDefault(p => p.Terminator is JumpInstruction jump && jump.Target == header);
+        var preheader = header.Predecessors.FirstOrDefault(
+            p => p.Terminator is JumpInstruction jump && jump.Target == header);
 
         if (preheader is null || preheader == exit)
         {
@@ -164,7 +165,9 @@ public class LoopUnrollingPass : IMutationPass
                 return false;
             }
 
-            var latchPhi = latch.Instructions.OfType<PhiInstruction>().FirstOrDefault(p => p.Destination == lat.Value);
+            var latchPhi = latch.Instructions
+                .OfType<PhiInstruction>()
+                .FirstOrDefault(p => p.Destination == lat.Value);
             var bodyCandidate = latchPhi?.Candidates.FirstOrDefault(c => c.Predecessor == body);
 
             if (bodyCandidate is null)
@@ -181,7 +184,20 @@ public class LoopUnrollingPass : IMutationPass
             return true;
         }
 
-        Unroll(closure, preheader, header, body, latch, exit, forLoop, headerPhis, start, step, tripCount, carried, bodyInstructions);
+        Unroll(
+            closure,
+            preheader,
+            header,
+            body,
+            latch,
+            exit,
+            forLoop,
+            headerPhis,
+            start,
+            step,
+            tripCount,
+            carried,
+            bodyInstructions);
         return true;
     }
 
@@ -293,10 +309,12 @@ public class LoopUnrollingPass : IMutationPass
             exitValues.TryAdd(phi, phi.Destination);
         }
 
-        Variable MapExitValue(Variable value) =>
-            headerPhis.FirstOrDefault(p => p.Destination == value) is { } headerPhi
+        Variable MapExitValue(Variable value)
+        {
+            return headerPhis.FirstOrDefault(p => p.Destination == value) is { } headerPhi
                 ? previousMap![exitValues[headerPhi]]
                 : previousMap!.TryGetValue(value, out var mapped) ? mapped : value;
+        }
 
         Rewire(preheader, header, bodies[0]);
 
@@ -363,7 +381,12 @@ public class LoopUnrollingPass : IMutationPass
             phi.AddCandidate(value, preheader);
         }
 
-        PatchExitReads(header, body, latch, headerPhis, phi => phi.Candidates.Single(c => c.Predecessor == preheader).Value);
+        PatchExitReads(
+            header,
+            body,
+            latch,
+            headerPhis,
+            phi => phi.Candidates.Single(c => c.Predecessor == preheader).Value);
 
         Teardown(header, body, latch);
     }

@@ -18,6 +18,7 @@ public class InlineFrame(Closure closure)
     /// Callee variable -> fresh caller variable.
     /// </summary>
     public readonly Dictionary<Variable, Variable> VariableMap = [];
+
     /// <summary>
     /// Callee block -> cloned caller block.
     /// </summary>
@@ -27,6 +28,7 @@ public class InlineFrame(Closure closure)
     /// Return instructions of the callee and the block each returns from.
     /// </summary>
     public readonly List<(ReturnInstruction Return, BasicBlock Block)> ReturnSites = [];
+
     /// <summary>
     /// Nil destinations to fill when a return has fewer values than destinations.
     /// </summary>
@@ -43,5 +45,8 @@ public class InlineFrame(Closure closure)
     /// Allocates a fresh temporary id for the inlined body.
     /// </summary>
     /// <returns>A fresh temporary id.</returns>
-    public int NextTemp() => _tempCounter++;
+    public int NextTemp()
+    {
+        return _tempCounter++;
+    }
 }

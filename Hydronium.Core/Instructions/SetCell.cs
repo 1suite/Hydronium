@@ -9,6 +9,7 @@ public sealed class SetCellInstruction(Cell cell, Variable value, BasicBlock blo
     /// The captured cell being written.
     /// </summary>
     public Cell Cell { get; } = cell;
+
     /// <summary>
     /// The value stored.
     /// </summary>
@@ -18,8 +19,13 @@ public sealed class SetCellInstruction(Cell cell, Variable value, BasicBlock blo
     public override int Cost => 3;
 
     /// <inheritdoc/>
-    protected override Instruction? CloneCore(Dictionary<Variable, Variable> variables, Dictionary<BasicBlock, BasicBlock> blocks, BasicBlock parent)
-        => new SetCellInstruction(Cell, MapVariable(variables, Value), parent);
+    protected override Instruction? CloneCore(
+        Dictionary<Variable, Variable> variables,
+        Dictionary<BasicBlock, BasicBlock> blocks,
+        BasicBlock parent)
+    {
+        return new SetCellInstruction(Cell, MapVariable(variables, Value), parent);
+    }
 
     /// <inheritdoc/>
     public override void PatchOperands(Variable old, Variable @new)

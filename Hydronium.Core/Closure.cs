@@ -17,6 +17,7 @@ public sealed class Closure : IReadLocations<Closure>, IMappedToNode
     /// Number of declared parameters.
     /// </summary>
     public int ArgumentCount;
+
     /// <summary>
     /// Whether the closure accepts variadic arguments (...).
     /// </summary>
@@ -31,10 +32,12 @@ public sealed class Closure : IReadLocations<Closure>, IMappedToNode
     /// Closures defined inside this one.
     /// </summary>
     public HashSet<Closure> NestedClosures;
+
     /// <summary>
     /// Cells captured from enclosing scopes.
     /// </summary>
     public HashSet<Cell> Upvalues;
+
     /// <summary>
     /// Names of enclosing locals captured by this closure.
     /// </summary>
@@ -54,6 +57,7 @@ public sealed class Closure : IReadLocations<Closure>, IMappedToNode
     /// Whether nothing references this closure anymore.
     /// </summary>
     public bool IsOrphaned => _readLocations.Count is 0;
+
     /// <summary>
     /// Whether this closure has been torn down.
     /// </summary>
@@ -84,7 +88,11 @@ public sealed class Closure : IReadLocations<Closure>, IMappedToNode
     /// <param name="variadicArgumentPresent">Whether the closure takes variadic arguments (...).</param>
     /// <param name="parent">The enclosing variable scope, if any.</param>
     /// <param name="nodeCursor">The cursor of the lowering that creates this closure, if any.</param>
-    internal Closure(int argumentCount, bool variadicArgumentPresent, VariableEmitter? parent, SyntaxNodeCursor? nodeCursor)
+    internal Closure(
+        int argumentCount,
+        bool variadicArgumentPresent,
+        VariableEmitter? parent,
+        SyntaxNodeCursor? nodeCursor)
     {
         ArgumentCount = argumentCount;
         VariadicArgumentPresent = variadicArgumentPresent;
@@ -126,6 +134,7 @@ public sealed class Closure : IReadLocations<Closure>, IMappedToNode
         foreach (var instruction in GetAllInstructions())
         {
             instructionCount++;
+
             if (instruction is LoadVariadicInstruction)
             {
                 usesVariadic = true;
@@ -176,14 +185,17 @@ public sealed class Closure : IReadLocations<Closure>, IMappedToNode
                 case LoadCellInstruction loadCellInstruction:
                     yield return loadCellInstruction.Cell;
                     break;
+
                 case SetCellInstruction setCellInstruction:
                     yield return setCellInstruction.Cell;
                     break;
+
                 case LoadClosureInstruction loadClosureInstruction:
                     foreach (var cell in loadClosureInstruction.Value.GetAllCells())
                     {
                         yield return cell;
                     }
+
                     break;
             }
         }
@@ -278,7 +290,6 @@ public sealed class Closure : IReadLocations<Closure>, IMappedToNode
     // We do NOT wish to implement IComparable.
     // We only do this so that the ConstantFolder can evaluate:
     // leftValue.Equals(rightValue)
-    /// <inheritdoc/>
     /// <inheritdoc/>
     public override bool Equals(object? obj)
     {

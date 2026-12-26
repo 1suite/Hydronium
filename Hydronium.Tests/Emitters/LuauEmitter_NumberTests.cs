@@ -7,8 +7,12 @@ namespace Hydronium.Tests.Emitters;
 /// Pins the spelling and value of numeric constants written for size.
 public class LuauEmitter_NumberTests : TestBase
 {
-    private static string Emit(string source, bool minify = true) =>
-        new LuauEmitter { Minify = minify, BlockComments = false }.Emit(ParseLowerAndOptimizeIr(source).RootClosure).Trim();
+    private static string Emit(string source, bool minify = true)
+    {
+        return new LuauEmitter { Minify = minify, BlockComments = false }
+            .Emit(ParseLowerAndOptimizeIr(source).RootClosure)
+            .Trim();
+    }
 
     [Theory]
     [InlineData("0.125", ".125")]
@@ -24,8 +28,11 @@ public class LuauEmitter_NumberTests : TestBase
     [InlineData("9223372036854775808", "9223372036854776e3")]
     public void Minify_ShouldUseTheShortestRoundTrippingNumber(string input, string expected)
     {
-        static long Bits(string source) => BitConverter.DoubleToInt64Bits(
-            Assert.Single(ParseAndLower(source).Instructions.OfType<LoadNumberInstruction>()).Value);
+        static long Bits(string source)
+        {
+            return BitConverter.DoubleToInt64Bits(
+                Assert.Single(ParseAndLower(source).Instructions.OfType<LoadNumberInstruction>()).Value);
+        }
 
         string source = $"return {input}";
         string output = Emit(source);
@@ -64,6 +71,7 @@ public class LuauEmitter_NumberTests : TestBase
     {
         var ir = ParseAndLowerIr("return");
         var writer = new LuauWriter { Minify = true };
+
         using (writer.WriteClosure(ir.RootClosure, [ir.EntryBlock], destination: null))
         {
             writer.WriteLoadNumber(0.125, new Variable("fraction"));
@@ -73,6 +81,7 @@ public class LuauEmitter_NumberTests : TestBase
         }
 
         string output = writer.ToString();
+
         Assert.Contains("=.125", output, StringComparison.Ordinal);
         Assert.Contains("=-0xfffffffffffffi", output, StringComparison.Ordinal);
         Assert.Contains("=0x2386f26fc10001i", output, StringComparison.Ordinal);

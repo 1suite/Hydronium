@@ -15,16 +15,25 @@ public class LuauEmitter_ControlFlowTests : TestBase
 {
     private static readonly LuaParseOptions ParseOptions = Core.LuauFrontend.ParseOptions;
 
-    private static string Emit(string source) => new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    private static string Emit(string source)
+    {
+        return new LuauEmitter().Emit(ParseLowerAndOptimizeIr(source).RootClosure);
+    }
 
-    private static CompilationUnitSyntax ParseLuau(string code) =>
-        LuaSyntaxTree.ParseText(code, ParseOptions).GetCompilationUnitRoot();
+    private static CompilationUnitSyntax ParseLuau(string code)
+    {
+        return LuaSyntaxTree.ParseText(code, ParseOptions).GetCompilationUnitRoot();
+    }
 
-    private static int Count<T>(SyntaxNode root) where T : SyntaxNode =>
-        root.DescendantNodes().Count(node => node is T);
+    private static int Count<T>(SyntaxNode root) where T : SyntaxNode
+    {
+        return root.DescendantNodes().Count(node => node is T);
+    }
 
-    private static int CountTerminators<T>(LuauIR ir) where T : Instruction =>
-        ir.GetAllBlocks().Count(block => block.Terminator is T);
+    private static int CountTerminators<T>(LuauIR ir) where T : Instruction
+    {
+        return ir.GetAllBlocks().Count(block => block.Terminator is T);
+    }
 
     [Theory]
     [InlineData("local s = 0 for i = 1, 5 do s = s + i end return s")]
@@ -86,7 +95,8 @@ public class LuauEmitter_ControlFlowTests : TestBase
             .OfType<NumericForStatementSyntax>()
             .OrderByDescending(loop => loop.Ancestors().Count(ancestor => ancestor is NumericForStatementSyntax))
             .First();
-        var breakStatement = Assert.Single(emittedTree.DescendantNodes().OfType<BreakStatementSyntax>());
+        var breakStatement = Assert.Single(
+            emittedTree.DescendantNodes().OfType<BreakStatementSyntax>());
 
         Assert.Contains(innermost.Body, breakStatement.Ancestors());
     }
@@ -140,12 +150,14 @@ public class LuauEmitter_ControlFlowTests : TestBase
             .DescendantNodes()
             .OfType<WhileStatementSyntax>()
             .Select(loop => loop.Body)
-            .Concat<SyntaxNode>(emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>().Select(loop => loop.Body))
+            .Concat<SyntaxNode>(
+                emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>().Select(loop => loop.Body))
             .Concat(emittedTree.DescendantNodes().OfType<GenericForStatementSyntax>().Select(loop => loop.Body));
 
         foreach (var body in loops)
         {
             var statements = body.DescendantNodesAndSelf().OfType<StatementSyntax>().ToList();
+
             Assert.NotEmpty(statements);
         }
 
@@ -197,6 +209,7 @@ public class LuauEmitter_ControlFlowTests : TestBase
         var emittedTree = ParseLuau(Emit(source));
 
         var branch = Assert.Single(emittedTree.DescendantNodes().OfType<IfStatementSyntax>());
+
         Assert.Single(branch.ElseIfClauses);
         Assert.NotNull(branch.ElseClause);
     }
@@ -230,15 +243,20 @@ public class LuauEmitter_ControlFlowTests : TestBase
 
         var emittedTree = ParseLuau(Emit(source));
         var whileLoop = Assert.Single(emittedTree.DescendantNodes().OfType<WhileStatementSyntax>());
-        var numericFor = Assert.Single(emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
-        var breakStatement = Assert.Single(emittedTree.DescendantNodes().OfType<BreakStatementSyntax>());
-        var exitReturn = Assert.Single(emittedTree.DescendantNodes().OfType<ReturnStatementSyntax>());
+        var numericFor = Assert.Single(
+            emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
+        var breakStatement = Assert.Single(
+            emittedTree.DescendantNodes().OfType<BreakStatementSyntax>());
+        var exitReturn = Assert.Single(emittedTree
+            .DescendantNodes()
+            .OfType<ReturnStatementSyntax>());
 
         // The break belongs to the `for`, not to the `while` it sits in.
         Assert.Contains(numericFor.Body, breakStatement.Ancestors());
 
         // The return only runs when the loop was not left by that break.
         var guard = Assert.Single(exitReturn.Ancestors().OfType<IfStatementSyntax>());
+
         Assert.IsType<UnaryExpressionSyntax>(guard.Condition);
         Assert.Contains(whileLoop, guard.Ancestors());
     }
@@ -251,7 +269,9 @@ public class LuauEmitter_ControlFlowTests : TestBase
         const string source = "local i = 0 while i < 10 do i = i + 1 if i == 3 then break end end local j = i * 2 return j";
 
         var emittedTree = ParseLuau(Emit(source));
-        var exitReturn = Assert.Single(emittedTree.DescendantNodes().OfType<ReturnStatementSyntax>());
+        var exitReturn = Assert.Single(emittedTree
+            .DescendantNodes()
+            .OfType<ReturnStatementSyntax>());
 
         // Both ways out of the loop carry their value out in a copy of their own, so
         // the return reads it without a guard and without being skipped.
@@ -269,8 +289,11 @@ public class LuauEmitter_ControlFlowTests : TestBase
 
         var emittedTree = ParseLuau(Emit(source));
         var loop = Assert.Single(emittedTree.DescendantNodes().OfType<WhileStatementSyntax>());
-        var numericFor = Assert.Single(emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
-        var exitReturn = Assert.Single(emittedTree.DescendantNodes().OfType<ReturnStatementSyntax>());
+        var numericFor = Assert.Single(
+            emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
+        var exitReturn = Assert.Single(emittedTree
+            .DescendantNodes()
+            .OfType<ReturnStatementSyntax>());
 
         Assert.Contains(numericFor, loop.Body.DescendantNodes());
         Assert.Contains(loop, exitReturn.Ancestors());
@@ -305,6 +328,7 @@ public class LuauEmitter_ControlFlowTests : TestBase
 
         // The body starts by handing the counter the value the loop reached.
         var sync = Assert.IsType<AssignmentStatementSyntax>(innerLoop.Body.Statements.First());
+
         Assert.Equal(counter, sync.Variables[0].ToString());
         Assert.Equal(loopVariable, sync.EqualsValues.Values[0].ToString());
 
@@ -316,6 +340,7 @@ public class LuauEmitter_ControlFlowTests : TestBase
                 .DescendantNodes()
                 .OfType<IdentifierNameSyntax>()
                 .Any(identifier => identifier.ToString() == counter));
+
         Assert.DoesNotContain(
             exitReturn.DescendantNodes().OfType<IdentifierNameSyntax>(),
             identifier => identifier.ToString() == loopVariable);
@@ -335,7 +360,8 @@ public class LuauEmitter_ControlFlowTests : TestBase
         var emittedTree = ParseLuau(Emit(source));
 
         // The loop is written once, after both branches, and no branch owns it.
-        var loop = Assert.Single(emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
+        var loop = Assert.Single(
+            emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
 
         Assert.Equal(2, Count<IfStatementSyntax>(emittedTree));
         Assert.All(
@@ -360,7 +386,8 @@ public class LuauEmitter_ControlFlowTests : TestBase
             + "for i = 1, #items do print(i) end return nil";
 
         var emittedTree = ParseLuau(Emit(source));
-        var loop = Assert.Single(emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
+        var loop = Assert.Single(
+            emittedTree.DescendantNodes().OfType<NumericForStatementSyntax>());
         string counter = loop.InitialValue.ToString();
 
         // The header starts from a counter it does not declare.
@@ -409,6 +436,7 @@ public class LuauEmitter_ControlFlowTests : TestBase
         var exitAssignment = Assert.Single(
             emittedTree.DescendantNodes().OfType<AssignmentStatementSyntax>(),
             statement => statement.ToString().Contains("10", StringComparison.Ordinal));
+
         Assert.All(
             exitAssignment.DescendantNodes().OfType<IdentifierNameSyntax>(),
             identifier => Assert.DoesNotContain(identifier.ToString(), loopVariables));

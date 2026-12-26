@@ -15,6 +15,7 @@ public class LuauFrontend_SyntaxCoverageTests : TestBase
             """);
 
         var setLocal = Assert.Single(block.Instructions.OfType<SetLocalInstruction>());
+
         Assert.Equal("a", setLocal.Destination.Name);
         Assert.Equal(1d, Assert.IsType<LoadNumberInstruction>(setLocal.Source.GetWriteLocation()).Value);
     }
@@ -28,6 +29,7 @@ public class LuauFrontend_SyntaxCoverageTests : TestBase
             """);
 
         var setLocal = Assert.Single(block.Instructions.OfType<SetLocalInstruction>());
+
         Assert.Equal("a", setLocal.Destination.Name);
         Assert.Equal(2d, Assert.IsType<LoadNumberInstruction>(setLocal.Source.GetWriteLocation()).Value);
     }
@@ -38,6 +40,7 @@ public class LuauFrontend_SyntaxCoverageTests : TestBase
         var block = ParseAndLower("local a = 5 :: any");
 
         var setLocal = Assert.Single(block.Instructions.OfType<SetLocalInstruction>());
+
         Assert.Equal("a", setLocal.Destination.Name);
         Assert.Equal(5d, Assert.IsType<LoadNumberInstruction>(setLocal.Source.GetWriteLocation()).Value);
     }
@@ -53,6 +56,7 @@ public class LuauFrontend_SyntaxCoverageTests : TestBase
         var assignment = block.Instructions
             .OfType<SetLocalInstruction>()
             .Single(setLocal => setLocal.Destination.Name == "a");
+
         Assert.IsType<GetTableInstruction>(assignment.Source.GetWriteLocation());
     }
 }

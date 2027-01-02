@@ -525,7 +525,7 @@ public class LuauFrontend
             else
             {
                 bodyLoopCells.Add(null);
-                bodyLoopVars.Add(bodyBlock.CreateVariable(identifier.Name));
+                bodyLoopVars.Add(bodyBlock.VariableEmitter.DeclareLocal(identifier.Name));
             }
         }
 
@@ -714,7 +714,7 @@ public class LuauFrontend
         }
         else
         {
-            variable = _currentBlock.CreateVariable(name);
+            variable = _currentBlock.VariableEmitter.DeclareLocal(name);
         }
 
         var closure = LowerFunctionBody(decl.Parameters, decl.Body);
@@ -1423,7 +1423,7 @@ public class LuauFrontend
             if (branchExits.Count == 1)
             {
                 var (_, scope) = branchExits[0];
-                _currentBlock.VariableEmitter.Rebind(localName, scope.Use(localName, out _, out _));
+                _currentBlock.VariableEmitter.Rebind(localName, scope.UseInOuterScope(localName, _currentScope));
                 continue;
             }
 
@@ -1431,7 +1431,7 @@ public class LuauFrontend
 
             foreach (var (exitBlock, scope) in branchExits)
             {
-                var candidate = scope.Use(localName, out _, out _);
+                var candidate = scope.UseInOuterScope(localName, _currentScope);
                 candidates.Add(new PhiCandidate(candidate, exitBlock));
             }
 
@@ -1480,7 +1480,7 @@ public class LuauFrontend
             else
             {
                 var preLoopVar = _currentScope.Use(name, out _, out _);
-                var bodyVar = bodyExit.scope.Use(name, out _, out _);
+                var bodyVar = bodyExit.scope.UseInOuterScope(name, _currentScope);
 
                 var candidates = new List<PhiCandidate> { new(preLoopVar, preLoopBlock) };
 
@@ -1491,7 +1491,7 @@ public class LuauFrontend
 
                 foreach (var (continueBlock, continueScope) in continueExitBlocks)
                 {
-                    var continueVar = continueScope.Use(name, out _, out _);
+                    var continueVar = continueScope.UseInOuterScope(name, _currentScope);
                     candidates.Add(new PhiCandidate(continueVar, continueBlock));
                 }
 
@@ -1516,7 +1516,7 @@ public class LuauFrontend
 
                 foreach (var (breakBlock, breakScope) in breakExitBlocks)
                 {
-                    var candidate = breakScope.Use(name, out _, out _);
+                    var candidate = breakScope.UseInOuterScope(name, _currentScope);
                     exitCandidates.Add(new PhiCandidate(candidate, breakBlock));
                 }
 
@@ -2424,7 +2424,7 @@ public class LuauFrontend
     {
         var variables = new List<Variable>(identifierNames.Count());
         variables.AddRange(identifierNames.Select(identifierName =>
-            _currentBlock.CreateVariable(identifierName.Name)
+            _currentBlock.VariableEmitter.DeclareLocal(identifierName.Name)
         ));
         return variables;
     }
@@ -2440,7 +2440,7 @@ public class LuauFrontend
             return;
         }
 
-        _currentBlock.InstructionEmitter.SetLocal(value, _currentBlock.CreateVariable(name));
+        _currentBlock.InstructionEmitter.SetLocal(value, _currentBlock.VariableEmitter.DeclareLocal(name));
     }
 
     private void DeclareLoopVariable(string name, Variable value, BasicBlock declaringBlock)
@@ -2453,7 +2453,7 @@ public class LuauFrontend
             return;
         }
 
-        declaringBlock.InstructionEmitter.SetLocal(value, declaringBlock.CreateVariable(name));
+        declaringBlock.InstructionEmitter.SetLocal(value, declaringBlock.VariableEmitter.DeclareLocal(name));
     }
 
     // Designed for assignments

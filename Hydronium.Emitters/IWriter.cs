@@ -105,8 +105,8 @@ public abstract class IWriter
     public static string Integer(long value)
     {
         return value < 0
-            ? $"({value.ToString(System.Globalization.CultureInfo.InvariantCulture)}i)"
-            : value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "i";
+            ? $"({value.ToString(System.Globalization.CultureInfo.InvariantCulture)})"
+            : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>

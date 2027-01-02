@@ -1,5 +1,3 @@
-using System.Linq;
-
 using Hydronium.Core.Analysis;
 using Hydronium.Core.Instructions;
 
@@ -20,15 +18,23 @@ public class CommonSubexpressionEliminationPass : IMutationPass
         var dominators = new DominatorAnalysis(closure);
         var changed = false;
         var available = new Dictionary<CseKey, AvailableExpression>();
+        // Track length expressions separately so table-mutating instructions invalidate in O(1)
+        // instead of scanning the entire available dictionary on every call/table access.
+        HashSet<CseKey>? tableDependentKeys = null;
 
         foreach (var block in dominators.GetPreorder(closure))
         {
             foreach (var instruction in block.Instructions.ToList())
             {
                 // Table contents may have been rewritten, so any length read before is stale
-                if (MayChangeTableContents(instruction))
+                if (tableDependentKeys is { Count: > 0 } && MayChangeTableContents(instruction))
                 {
-                    InvalidateTableDependentExpressions(available);
+                    foreach (var staleKey in tableDependentKeys)
+                    {
+                        available.Remove(staleKey);
+                    }
+
+                    tableDependentKeys.Clear();
                 }
 
                 // Must be both a candidate and produce a destination
@@ -44,18 +50,32 @@ public class CommonSubexpressionEliminationPass : IMutationPass
                 {
                     if (dominators.Dominates(existing.Destination.GetWriteLocation().Parent, block))
                     {
+                        var readsBefore = assignation.Destination.GetReadLocations().Count;
                         foreach (var read in assignation.Destination.GetReadLocations().ToArray())
                         {
                             read.PatchOperands(assignation.Destination, existing.Destination);
                         }
 
                         block.RemoveInstructionIfUnused(instruction); // already exists on BasicBlock
-                        changed = true;
-                        continue;
+                        if (assignation.Destination.GetReadLocations().Count < readsBefore || instruction.IsDead)
+                        {
+                            changed = true;
+                            continue;
+                        }
                     }
                 }
 
-                available[key] = new AvailableExpression(assignation.Destination, DependsOnTableContents(candidate));
+                var dependsOnTable = DependsOnTableContents(candidate);
+                available[key] = new AvailableExpression(assignation.Destination, dependsOnTable);
+                if (dependsOnTable)
+                {
+                    tableDependentKeys ??= [];
+                    tableDependentKeys.Add(key);
+                }
+                else
+                {
+                    tableDependentKeys?.Remove(key);
+                }
             }
         }
 
@@ -72,17 +92,6 @@ public class CommonSubexpressionEliminationPass : IMutationPass
     {
         // Only the length operator observes table contents; arithmetic operands are immutable values
         return candidate is UnaryInstruction { Operator: Operator.Length };
-    }
-
-    private static void InvalidateTableDependentExpressions(Dictionary<CseKey, AvailableExpression> available)
-    {
-        foreach (var key in available
-            .Where(expression => expression.Value.DependsOnTableContents)
-            .Select(expression => expression.Key)
-            .ToList())
-        {
-            available.Remove(key);
-        }
     }
 
     private readonly record struct AvailableExpression(Variable Destination, bool DependsOnTableContents);

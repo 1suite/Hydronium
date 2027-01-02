@@ -18,6 +18,8 @@ public class ControlFlowBuilder
     private readonly Dictionary<BasicBlock, HashSet<BasicBlock>> _blocksRestartingLoop = [];
     private readonly Dictionary<(BasicBlock Start, BasicBlock Dominator), HashSet<BasicBlock>> _reachableWithin = [];
     private readonly Dictionary<(BasicBlock Start, BasicBlock Header), bool> _reachesLoopHeader = [];
+    private readonly HashSet<BasicBlock> _activeLoops = [];
+    private readonly HashSet<BasicBlock> _activeBranches = [];
     private LoopExitScope? _loopExit;
     private bool _cutByLoopBoundary;
     private BasicBlock? _cutBlock;
@@ -132,7 +134,7 @@ public class ControlFlowBuilder
                         nodes.Add(new FlaggedLoopNode(
                             scope.Flag,
                             loop,
-                            AfterLoop(current, guarded, currentLoopHeader, continues)));
+                            AfterLoop(current, guarded, currentLoopHeader, continues, loopToLeave)));
 
                         // The region carries on where the `break` landed: that block
                         // runs whether or not the loop was left through it.
@@ -173,11 +175,11 @@ public class ControlFlowBuilder
                         break;
 
                     case JumpIfInstruction jumpIf:
-                        current = StructureIf(jumpIf, currentLoopHeader, exitBlock, nodes);
+                        current = StructureIf(jumpIf, currentLoopHeader, exitBlock, nodes, loopToLeave);
                         break;
 
                     case NumericForLoopInstruction numFor:
-                        current = StructureFor(numFor.Exit, current, exitBlock, currentLoopHeader, nodes, scope => new NumericForNode(
+                        current = StructureFor(numFor.Exit, current, exitBlock, currentLoopHeader, loopToLeave, nodes, scope => new NumericForNode(
                             numFor.Counter, numFor.Limit, numFor.Step,
                             StructureRegion(
                                 numFor.Body,
@@ -188,7 +190,7 @@ public class ControlFlowBuilder
                         break;
 
                     case GenericForLoopInstruction genFor:
-                        current = StructureFor(genFor.Exit, current, exitBlock, currentLoopHeader, nodes, scope => new GenericForNode(
+                        current = StructureFor(genFor.Exit, current, exitBlock, currentLoopHeader, loopToLeave, nodes, scope => new GenericForNode(
                             genFor.Iterator, genFor.State, genFor.Control, genFor.LoopVariables,
                             StructureRegion(
                                 genFor.Body,
@@ -225,14 +227,25 @@ public class ControlFlowBuilder
 
     private LoopNode StructureLoop(BasicBlock header, LoopExitScope scope)
     {
+        if (!_activeLoops.Add(header))
+        {
+            throw new InvalidOperationException("Structuring re-entered an active loop header: CFG may be irreducible.");
+        }
 
-        var inner = StructureRegion(
-            header,
-            exitBlock: null,
-            currentLoopHeader: header,
-            loopExit: scope);
+        try
+        {
+            var inner = StructureRegion(
+                header,
+                exitBlock: null,
+                currentLoopHeader: header,
+                loopExit: scope);
 
-        return new LoopNode(inner);
+            return new LoopNode(inner);
+        }
+        finally
+        {
+            _activeLoops.Remove(header);
+        }
     }
 
     // Structures a `for` body. When a `break` in it skipped the loop's exit chain,
@@ -243,6 +256,7 @@ public class ControlFlowBuilder
         BasicBlock header,
         BasicBlock? exitBlock,
         BasicBlock? currentLoopHeader,
+        BasicBlock? loopToLeave,
         List<StructuredNode> nodes,
         Func<LoopExitScope, StructuredNode> build)
     {
@@ -260,7 +274,7 @@ public class ControlFlowBuilder
         nodes.Add(new FlaggedLoopNode(
             scope.Flag,
             loop,
-            AfterLoop(exit, guarded, currentLoopHeader, continues: exit == currentLoopHeader)));
+            AfterLoop(exit, guarded, currentLoopHeader, continues: exit == currentLoopHeader, loopToLeave)));
 
         // The region carries on where the `break` landed: that block runs whether or
         // not the loop was left through it.
@@ -273,11 +287,12 @@ public class ControlFlowBuilder
         BasicBlock? exit,
         BasicBlock? exitBlock,
         BasicBlock? currentLoopHeader,
-        bool continues)
+        bool continues,
+        BasicBlock? loopToLeave = null)
     {
         return continues
             ? new SequenceNode([new ContinueNode()])
-            : StructureRegion(exit, exitBlock, currentLoopHeader);
+            : StructureRegion(exit, exitBlock, currentLoopHeader, loopToLeave);
     }
 
     // The code a `break` skips stops where the break landed: only that much of the
@@ -294,11 +309,39 @@ public class ControlFlowBuilder
         return GetLoopJoin(header);
     }
 
-    private SequenceNode StructureArm(BasicBlock target, BasicBlock? exitBlock, BasicBlock? loopHeader)
+    private SequenceNode StructureArm(
+        BasicBlock target,
+        BasicBlock? exitBlock,
+        BasicBlock? loopHeader,
+        BasicBlock? loopToLeave = null)
     {
-        return loopHeader is not null && target == loopHeader
-            ? new SequenceNode([new ContinueNode()])
-            : StructureRegion(target, exitBlock, loopHeader);
+        if (loopHeader is not null && target == loopHeader)
+        {
+            return new SequenceNode([new ContinueNode()]);
+        }
+
+        var region = StructureRegion(target, exitBlock, loopHeader, loopToLeave);
+
+        if (loopToLeave is null || !_cutByLoopBoundary || EndsInJump(region))
+        {
+            return region;
+        }
+
+        var nodes = new List<StructuredNode>(region.Children);
+        var join = GetLoopJoin(loopToLeave);
+
+        if (join is not null
+            && _cutBlock != join
+            && _loopExit is { } scope
+            && scope.Header == loopToLeave)
+        {
+            scope.Skipped = true;
+            scope.CutBlock ??= _cutBlock;
+            nodes.Add(new SetFlagNode(scope.Flag));
+        }
+
+        nodes.Add(new BreakNode());
+        return new SequenceNode(nodes);
     }
 
     // The blocks an arm owns before the loop starts over, closed by the `continue` the
@@ -512,106 +555,120 @@ public class ControlFlowBuilder
         JumpIfInstruction jumpIf,
         BasicBlock? currentLoopHeader,
         BasicBlock? exitBlock,
-        List<StructuredNode> nodes)
+        List<StructuredNode> nodes,
+        BasicBlock? loopToLeave = null)
     {
         var branchBlock = jumpIf.Parent;
         var truthy = jumpIf.TruthyTarget;
         var falsy = jumpIf.FalsyTarget;
 
-        if (currentLoopHeader is not null)
+        if (!_activeBranches.Add(branchBlock))
         {
-            var loopBody = _naturalLoops.GetBody(currentLoopHeader);
-            bool truthyLeaves = LeavesLoop(truthy, loopBody, currentLoopHeader);
-            bool falsyLeaves = LeavesLoop(falsy, loopBody, currentLoopHeader);
+            throw new InvalidOperationException("Structuring re-entered an active branch block: CFG may be irreducible.");
+        }
 
-            if (truthyLeaves || falsyLeaves)
+        try
+        {
+
+            if (currentLoopHeader is not null)
             {
-                var join = GetLoopJoin(currentLoopHeader);
+                var loopBody = _naturalLoops.GetBody(currentLoopHeader);
+                bool truthyLeaves = LeavesLoop(truthy, loopBody, currentLoopHeader);
+                bool falsyLeaves = LeavesLoop(falsy, loopBody, currentLoopHeader);
 
-                if (truthyLeaves && falsyLeaves)
+                if (truthyLeaves || falsyLeaves)
                 {
+                    var join = GetLoopJoin(currentLoopHeader);
+
+                    if (truthyLeaves && falsyLeaves)
+                    {
+                        nodes.Add(new IfNode(
+                            jumpIf.Condition,
+                            StructureExitArm(truthy, join, currentLoopHeader),
+                            StructureExitArm(falsy, join, currentLoopHeader)));
+                        return null;
+                    }
+
+                    if (truthyLeaves)
+                    {
+                        nodes.Add(new IfNode(
+                            jumpIf.Condition,
+                            StructureExitArm(truthy, join, currentLoopHeader),
+                            null));
+
+                        if (falsy == currentLoopHeader)
+                        {
+                            nodes.Add(new ContinueNode());
+                            return null;
+                        }
+
+                        return falsy;
+                    }
+
+                    // Only the falsy arm leaves the loop, so the guard is written for it and
+                    // the region carries on at the truthy target. Handing the rest of the body
+                    // to the other arm instead would emit it inside the arm, once per enclosing
+                    // branch: a region of nested branches then costs exponentially much to
+                    // structure, and its blocks end up duplicated in the output.
                     nodes.Add(new IfNode(
                         jumpIf.Condition,
-                        StructureExitArm(truthy, join, currentLoopHeader),
+                        new SequenceNode([]),
                         StructureExitArm(falsy, join, currentLoopHeader)));
-                    return null;
-                }
 
-                if (truthyLeaves)
-                {
-                    nodes.Add(new IfNode(
-                        jumpIf.Condition,
-                        StructureExitArm(truthy, join, currentLoopHeader),
-                        null));
-
-                    if (falsy == currentLoopHeader)
+                    if (truthy == currentLoopHeader)
                     {
                         nodes.Add(new ContinueNode());
                         return null;
                     }
 
-                    return falsy;
+                    return truthy;
                 }
 
-                // Only the falsy arm leaves the loop, so the guard is written for it and
-                // the region carries on at the truthy target. Handing the rest of the body
-                // to the other arm instead would emit it inside the arm, once per enclosing
-                // branch: a region of nested branches then costs exponentially much to
-                // structure, and its blocks end up duplicated in the output.
-                nodes.Add(new IfNode(
-                    jumpIf.Condition,
-                    new SequenceNode([]),
-                    StructureExitArm(falsy, join, currentLoopHeader)));
+                // One arm runs back to the header while the other keeps going: the arm that
+                // restarts owns only the blocks up to the back edge, and its `continue` closes
+                // it. Handing the rest of the body to the other arm instead would emit that
+                // body inside the arm, once per enclosing branch.
+                bool truthyRestarts = RestartsLoop(truthy, loopBody, currentLoopHeader);
+                bool falsyRestarts = RestartsLoop(falsy, loopBody, currentLoopHeader);
 
-                if (truthy == currentLoopHeader)
+                if (truthyRestarts != falsyRestarts)
                 {
-                    nodes.Add(new ContinueNode());
-                    return null;
-                }
+                    if (truthyRestarts)
+                    {
+                        nodes.Add(new IfNode(jumpIf.Condition, RestartArm(truthy, currentLoopHeader), null));
+                        return falsy;
+                    }
 
-                return truthy;
+                    nodes.Add(new IfNode(jumpIf.Condition, new SequenceNode([]), RestartArm(falsy, currentLoopHeader)));
+                    return truthy;
+                }
             }
 
-            // One arm runs back to the header while the other keeps going: the arm that
-            // restarts owns only the blocks up to the back edge, and its `continue` closes
-            // it. Handing the rest of the body to the other arm instead would emit that
-            // body inside the arm, once per enclosing branch.
-            bool truthyRestarts = RestartsLoop(truthy, loopBody, currentLoopHeader);
-            bool falsyRestarts = RestartsLoop(falsy, loopBody, currentLoopHeader);
+            var merge = FindMerge(branchBlock, truthy, falsy, currentLoopHeader);
 
-            if (truthyRestarts != falsyRestarts)
+            // An arm with no merge of its own still stops where the region it sits in ends: the region's
+            // exit belongs to the enclosing structure. Without this an arm that flows on walks the rest
+            // of the region, and everything the region covers is emitted once per nested branch.
+            var boundary = merge ?? exitBlock;
+
+            if (falsy == merge)
             {
-                if (truthyRestarts)
-                {
-                    nodes.Add(new IfNode(jumpIf.Condition, RestartArm(truthy, currentLoopHeader), null));
-                    return falsy;
-                }
-
-                nodes.Add(new IfNode(jumpIf.Condition, new SequenceNode([]), RestartArm(falsy, currentLoopHeader)));
-                return truthy;
+                var then = StructureArm(truthy, boundary, currentLoopHeader, loopToLeave);
+                nodes.Add(new IfNode(jumpIf.Condition, then, null));
             }
+            else
+            {
+                var then = StructureArm(truthy, boundary, currentLoopHeader, loopToLeave);
+                var @else = StructureArm(falsy, boundary, currentLoopHeader, loopToLeave);
+                nodes.Add(new IfNode(jumpIf.Condition, then, @else));
+            }
+
+            return merge;
         }
-
-        var merge = FindMerge(branchBlock, truthy, falsy, currentLoopHeader);
-
-        // An arm with no merge of its own still stops where the region it sits in ends: the region's
-        // exit belongs to the enclosing structure. Without this an arm that flows on walks the rest
-        // of the region, and everything the region covers is emitted once per nested branch.
-        var boundary = merge ?? exitBlock;
-
-        if (falsy == merge)
+        finally
         {
-            var then = StructureArm(truthy, boundary, currentLoopHeader);
-            nodes.Add(new IfNode(jumpIf.Condition, then, null));
+            _activeBranches.Remove(branchBlock);
         }
-        else
-        {
-            var then = StructureArm(truthy, boundary, currentLoopHeader);
-            var @else = StructureArm(falsy, boundary, currentLoopHeader);
-            nodes.Add(new IfNode(jumpIf.Condition, then, @else));
-        }
-
-        return merge;
     }
 
     // Whether every path from `target` leaves the loop body. A block that breaks out

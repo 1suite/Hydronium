@@ -233,6 +233,7 @@ public class VariableEmitter(Closure closure, VariableEmitter? parent = null)
 {
     private readonly Closure _closure = closure;
     private readonly Dictionary<string, Variable> _variablesLookup = [];
+    private readonly Dictionary<string, Variable?> _shadowedOuter = [];
     private readonly Dictionary<string, Cell> _cellsLookup = [];
 
     /// <summary>
@@ -251,6 +252,64 @@ public class VariableEmitter(Closure closure, VariableEmitter? parent = null)
         _variablesLookup[name] = variable;
 
         return variable;
+    }
+
+    /// <summary>
+    /// Declares a new source-level local variable in this scope, recording any
+    /// pre-shadow binding in the same scope so outer branch/loop merges keep
+    /// referencing the enclosing variable instead of the shadow.
+    /// </summary>
+    /// <param name="name">The variable's source-level name.</param>
+    /// <returns>The new variable.</returns>
+    public Variable DeclareLocal(string name)
+    {
+        if (!_shadowedOuter.ContainsKey(name))
+        {
+            if (_variablesLookup.TryGetValue(name, out var previous))
+            {
+                _shadowedOuter[name] = previous;
+            }
+            else if (Parent?.IsLocalVariable(name) == true)
+            {
+                _shadowedOuter[name] = null;
+            }
+        }
+
+        var variable = new Variable(name);
+        _variablesLookup[name] = variable;
+
+        return variable;
+    }
+
+    /// <summary>
+    /// Resolves the value of <paramref name="name"/> belonging to <paramref name="outerScope"/>
+    /// (or an enclosing scope), skipping any shadowed <c>local</c> declarations made in
+    /// child scopes between this emitter and <paramref name="outerScope"/>.
+    /// </summary>
+    /// <param name="name">The source-level name to look up.</param>
+    /// <param name="outerScope">The scope of the enclosing construct performing the merge.</param>
+    /// <returns>The variable bound to the enclosing local.</returns>
+    public Variable UseInOuterScope(string name, VariableEmitter outerScope)
+    {
+        for (var scope = this; scope is not null && scope != outerScope; scope = scope.Parent)
+        {
+            if (scope._shadowedOuter.TryGetValue(name, out var preShadow))
+            {
+                if (preShadow is not null)
+                {
+                    return preShadow;
+                }
+
+                continue;
+            }
+
+            if (scope._variablesLookup.TryGetValue(name, out var variable))
+            {
+                return variable;
+            }
+        }
+
+        return outerScope.Use(name, out _, out _);
     }
 
     /// <summary>
@@ -336,6 +395,13 @@ public class VariableEmitter(Closure closure, VariableEmitter? parent = null)
         {
             foreach (var (name, variable) in scope._variablesLookup)
             {
+                if (scope._shadowedOuter.TryGetValue(name, out var preShadow)
+                    && (preShadow is not null || snapshot._variablesLookup.ContainsKey(name)))
+                {
+                    var outer = preShadow ?? snapshot._variablesLookup[name];
+                    snapshot._shadowedOuter.TryAdd(name, outer);
+                }
+
                 snapshot._variablesLookup[name] = variable;
                 snapshot._cellsLookup.Remove(name);
             }

@@ -36,6 +36,8 @@ public sealed class LuauEmitter : IEmitter<Closure>
         public List<BasicBlock> Blocks = blocks;
         public readonly List<Cell> TopCells = [];
         public readonly Dictionary<BasicBlock, List<Cell>> LocalCells = [];
+        public readonly HashSet<SetCellInstruction> InlineCellInits = [];
+        public readonly Dictionary<LoadClosureInstruction, Cell> InlineCellFunctions = [];
 
         // Emission-order position of each instruction of the closure.
         public readonly Dictionary<Instruction, long> Positions = [];
@@ -103,6 +105,61 @@ public sealed class LuauEmitter : IEmitter<Closure>
     public bool Minify { get; init; }
 
     /// <summary>
+    /// Whether to pack non-overlapping variable live ranges into shared register slots.
+    /// Defaults to <see langword="true"/> to stay under Luau's 200 active-local limit;
+    /// when <see langword="false"/>, closures within the budget emit distinct locals.
+    /// </summary>
+    public bool ReuseRegisterSlots { get; init; } = true;
+
+    /// <summary>
+    /// Whether to preserve usable source/semantic <see cref="Variable.Name"/> values
+    /// instead of numbering every local <c>v0</c>, <c>v1</c>, ...
+    /// </summary>
+    public bool PreserveVariableNames { get; init; }
+
+    /// <summary>
+    /// Whether to emit <c>local function name(...)</c> instead of
+    /// <c>local name = function(...)</c> for freshly declared local closures.
+    /// </summary>
+    public bool PreferLocalFunctions { get; init; }
+
+    /// <summary>
+    /// Whether to omit redundant parentheses around negative numeric literals in
+    /// unambiguous positions (for example, <c>-250</c> instead of <c>(-250)</c>).
+    /// </summary>
+    public bool CleanNegativeLiterals { get; init; }
+
+    /// <summary>
+    /// Whether to collapse double negation (<c>if not (not expr) then</c>) when
+    /// flipping an empty <c>if</c> arm.
+    /// </summary>
+    public bool SimplifyNegatedConditions { get; init; }
+
+    /// <summary>
+    /// Whether to fold a single-result <c>UsesVariadic</c> call paired with its
+    /// immediately preceding <c>SetsVariadic</c> argument call into its sole consumer
+    /// (for example, <c>loadstring(game:HttpGet(url))()</c>).
+    /// </summary>
+    public bool InlineVariadicCalls { get; init; }
+
+    /// <summary>
+    /// Whether to allocate synthetic cell names from the unified <c>vN</c> pool instead
+    /// of emitting <c>c0</c>, <c>c0_</c>, <c>c0__</c>.
+    /// </summary>
+    public bool UnifyCellNames { get; init; }
+
+    /// <summary>
+    /// Whether to group pre-declared cells on one line and emit <c>local name = expr</c>
+    /// (or <c>local function name(...)</c>) at a cell's first dominating store when safe.
+    /// </summary>
+    public bool InlineCellDeclarations { get; init; }
+
+    /// <summary>
+    /// Whether to omit a redundant trailing bare <c>return</c> at the end of a closure.
+    /// </summary>
+    public bool OmitTrailingBareReturn { get; init; }
+
+    /// <summary>
     /// Emits the whole program rooted at <paramref name="root"/>.
     /// </summary>
     /// <param name="root">The root closure to emit.</param>
@@ -111,6 +168,12 @@ public sealed class LuauEmitter : IEmitter<Closure>
     {
         _w.Clear();
         _w.Minify = Minify;
+        _w.PreserveVariableNames = PreserveVariableNames && !Minify;
+        _w.PreferLocalFunctions = PreferLocalFunctions && !Minify;
+        _w.CleanNegativeLiterals = CleanNegativeLiterals;
+        _w.SimplifyNegatedConditions = SimplifyNegatedConditions;
+        _w.UnifyCellNames = UnifyCellNames && !Minify;
+        _w.InlineCellDeclarations = InlineCellDeclarations && !Minify;
 
         // A `--` comment would swallow the rest of a single-line chunk.
         _w.BlockComments = BlockComments && !Minify;
@@ -163,8 +226,15 @@ public sealed class LuauEmitter : IEmitter<Closure>
             PlanCells(prepared, closure);
             PlanLoopHeaders(prepared, tree, writes);
             PlanExpressions(prepared, closure, writes);
+            if (InlineCellDeclarations && !Minify)
+            {
+                PlanInlineCellDeclarations(prepared, closure, writes);
+            }
             prepared.Hoisted = CollectHoistedVariables(closure, prepared);
-            PlanSlots(prepared, closure);
+            if (ReuseRegisterSlots || ExceedsUnpackedLocalBudget(closure, prepared))
+            {
+                PlanSlots(prepared, closure);
+            }
             PlanDoRanges(prepared, closure);
             PlanInitializers(prepared);
 
@@ -234,14 +304,14 @@ public sealed class LuauEmitter : IEmitter<Closure>
         }
     }
 
-    private void EmitClosure(Closure closure, Variable? destination)
+    private void EmitClosure(Closure closure, Variable? destination, string? overrideName = null)
     {
         if (!_prepared.TryGetValue(closure, out var prepared))
         {
             throw new InvalidOperationException("The closure was emitted before being prepared.");
         }
 
-        using (_w.WriteClosure(closure, prepared.Blocks, destination))
+        using (_w.WriteClosure(closure, prepared.Blocks, destination, overrideName))
         {
             _w.SetInlineExpressions(prepared.InlineExpressions, prepared.Aliases);
             _w.SetSlots(prepared.Slots);
@@ -249,23 +319,23 @@ public sealed class LuauEmitter : IEmitter<Closure>
             _w.PreDeclareVariables(prepared.Hoisted.Concat(prepared.SlotOwners));
 
             _emitting.Push(prepared);
-            EmitNode(prepared.Tree);
+            EmitNode(prepared.Tree, isTail: false, isClosureTail: true);
             _emitting.Pop();
         }
     }
 
     // `isTail` marks the last statement of a loop body: a `continue` there is what
     // falling out of the body already does, so it is not written.
-    private void EmitNode(StructuredNode node, bool isTail = false)
+    private void EmitNode(StructuredNode node, bool isTail = false, bool isClosureTail = false)
     {
         switch (node)
         {
             case SequenceNode sequence:
-                EmitSequence(sequence, isTail);
+                EmitSequence(sequence, isTail, isClosureTail);
                 break;
 
             case BasicBlockNode block:
-                EmitBlock(block.Block, suppressJump: false, suppressBranch: false, isTail);
+                EmitBlock(block.Block, suppressJump: false, suppressBranch: false, isTail, isClosureTail);
                 break;
 
             case IfNode:
@@ -359,16 +429,18 @@ public sealed class LuauEmitter : IEmitter<Closure>
             kept);
     }
 
-    private void EmitSequence(SequenceNode sequence, bool isTail)
+    private void EmitSequence(SequenceNode sequence, bool isTail, bool isClosureTail = false)
     {
         JumpIfInstruction? branch = null;
 
         for (int i = 0; i < sequence.Children.Count; i++)
         {
             var child = sequence.Children[i];
-            bool childIsTail = isTail && i + 1 == sequence.Children.Count;
+            bool isLastChild = i + 1 == sequence.Children.Count;
+            bool childIsTail = isTail && isLastChild;
+            bool childIsClosureTail = isClosureTail && isLastChild;
 
-            EmitChild(child, i, childIsTail);
+            EmitChild(child, i, childIsTail, childIsClosureTail);
 
             // A live range that ends inside this child closes its `do` here.
             if (_emitting.TryPeek(out var prepared)
@@ -378,7 +450,7 @@ public sealed class LuauEmitter : IEmitter<Closure>
             }
         }
 
-        void EmitChild(StructuredNode child, int index, bool childIsTail)
+        void EmitChild(StructuredNode child, int index, bool childIsTail, bool childIsClosureTail)
         {
             if (child is BasicBlockNode blockNode)
             {
@@ -392,7 +464,7 @@ public sealed class LuauEmitter : IEmitter<Closure>
                 bool suppressTerminator = index + 1 < sequence.Children.Count
                     && sequence.Children[index + 1] is IfNode or NumericForNode or GenericForNode or FlaggedLoopNode;
 
-                EmitBlock(blockNode.Block, suppressJump, suppressTerminator, childIsTail);
+                EmitBlock(blockNode.Block, suppressJump, suppressTerminator, childIsTail, childIsClosureTail);
                 branch = blockNode.Block.Terminator as JumpIfInstruction;
                 return;
             }
@@ -407,22 +479,22 @@ public sealed class LuauEmitter : IEmitter<Closure>
                 _w.WriteJumpIf(ifNode.Condition, branch.TruthyTarget, branch.FalsyTarget);
                 branch = null;
 
-                EmitNode(ifNode.Then, childIsTail);
+                EmitNode(ifNode.Then, childIsTail, childIsClosureTail);
 
-                EmitElse(ifNode.Else, childIsTail);
+                EmitElse(ifNode.Else, childIsTail, childIsClosureTail);
 
                 _w.WriteEndBlock();
                 return;
             }
 
             branch = null;
-            EmitNode(child, childIsTail);
+            EmitNode(child, childIsTail, isClosureTail: false);
         }
     }
 
     // The else of an if, flattened into `elseif` arms where the chain link
     // carries nothing but its terminator.
-    private void EmitElse(StructuredNode? elseNode, bool isTail)
+    private void EmitElse(StructuredNode? elseNode, bool isTail, bool isClosureTail = false)
     {
         if (elseNode is null)
         {
@@ -435,13 +507,13 @@ public sealed class LuauEmitter : IEmitter<Closure>
         if (_w.CurrentIfArmHasContent && TryGetElseIfLink(elseNode, out var innerIf))
         {
             _w.WriteElseIfHeader(innerIf.Condition);
-            EmitNode(innerIf.Then, isTail);
-            EmitElse(innerIf.Else, isTail);
+            EmitNode(innerIf.Then, isTail, isClosureTail);
+            EmitElse(innerIf.Else, isTail, isClosureTail);
             return;
         }
 
         _w.WriteElseHeader();
-        EmitNode(elseNode, isTail);
+        EmitNode(elseNode, isTail, isClosureTail);
     }
 
     private bool TryGetElseIfLink(StructuredNode elseNode, out IfNode innerIf)
@@ -515,7 +587,7 @@ public sealed class LuauEmitter : IEmitter<Closure>
         return false;
     }
 
-    private void EmitBlock(BasicBlock block, bool suppressJump, bool suppressBranch, bool isTail)
+    private void EmitBlock(BasicBlock block, bool suppressJump, bool suppressBranch, bool isTail, bool isClosureTail = false)
     {
         using (_w.WriteBlock(block))
         {
@@ -545,7 +617,7 @@ public sealed class LuauEmitter : IEmitter<Closure>
 
                 if (ReferenceEquals(instruction, block.Terminator))
                 {
-                    EmitTerminator(instruction, suppressJump, suppressBranch, isTail);
+                    EmitTerminator(instruction, suppressJump, suppressBranch, isTail, isClosureTail);
                 }
                 else
                 {
@@ -563,11 +635,16 @@ public sealed class LuauEmitter : IEmitter<Closure>
         }
     }
 
-    private void EmitTerminator(Instruction terminator, bool suppressJump, bool suppressBranch, bool isTail)
+    private void EmitTerminator(Instruction terminator, bool suppressJump, bool suppressBranch, bool isTail, bool isClosureTail = false)
     {
         switch (terminator)
         {
             case ReturnInstruction @return:
+                if (OmitTrailingBareReturn && isClosureTail && @return.Arguments.Count == 0 && !@return.UsesVariadic)
+                {
+                    break;
+                }
+
                 _w.WriteReturn(@return.Arguments, @return.UsesVariadic);
                 break;
 
@@ -632,6 +709,12 @@ public sealed class LuauEmitter : IEmitter<Closure>
                 break;
 
             case LoadClosureInstruction x:
+                if (prepared is not null && prepared.InlineCellFunctions.TryGetValue(x, out var targetCell))
+                {
+                    EmitClosure(x.Value, x.Destination, _w.ResolveCellName(targetCell));
+                    break;
+                }
+
                 EmitClosure(x.Value, x.Destination);
                 break;
 
@@ -678,7 +761,7 @@ public sealed class LuauEmitter : IEmitter<Closure>
                 break;
 
             case SetCellInstruction x:
-                _w.WriteSetCell(x.Cell, x.Value);
+                _w.WriteSetCell(x.Cell, x.Value, declareLocal: prepared is not null && prepared.InlineCellInits.Contains(x));
                 break;
 
             case UnaryInstruction x:
@@ -857,6 +940,105 @@ public sealed class LuauEmitter : IEmitter<Closure>
         }
     }
 
+    // Moves cells whose first encounter in their home block is a SetCellInstruction
+    // from block-top bare `local cX` declarations to inline `local cX = expr` (or
+    // `local function cX(...)` when storing an immediately preceding closure).
+    private void PlanInlineCellDeclarations(PreparedClosure prepared, Closure closure, Dictionary<Variable, int> writes)
+    {
+        TryInlineInBlock(closure.AssociatedBlock, prepared.TopCells);
+
+        foreach (var (home, localCells) in prepared.LocalCells)
+        {
+            TryInlineInBlock(home, localCells);
+        }
+
+        void TryInlineInBlock(BasicBlock home, List<Cell> cells)
+        {
+            if (cells.Count == 0)
+            {
+                return;
+            }
+
+            var instructions = home.Instructions;
+            var toRemove = new List<Cell>();
+
+            foreach (var cell in cells)
+            {
+                SetCellInstruction? firstSet = null;
+                var firstSetIndex = -1;
+                var blocked = false;
+
+                for (int i = 0; i < instructions.Count; i++)
+                {
+                    var inst = instructions[i];
+                    if (inst.IsDead)
+                    {
+                        continue;
+                    }
+
+                    if (inst is LoadCellInstruction lc && ReferenceEquals(lc.Cell, cell))
+                    {
+                        blocked = true;
+                        break;
+                    }
+
+                    if (inst is LoadClosureInstruction loadClosure && loadClosure.Value.Upvalues.Contains(cell))
+                    {
+                        // A closure created immediately before `cell = fn` that becomes `local function cell(...)`
+                        // keeps `cell` in scope for recursion.
+                        if (PreferLocalFunctions
+                            && i + 1 < instructions.Count
+                            && instructions[i + 1] is SetCellInstruction directSet
+                            && ReferenceEquals(directSet.Cell, cell)
+                            && ReferenceEquals(directSet.Value, loadClosure.Destination)
+                            && writes.GetValueOrDefault(loadClosure.Destination) == 1
+                            && loadClosure.Destination.GetReadLocations().Count == 1)
+                        {
+                            firstSet = directSet;
+                            firstSetIndex = i + 1;
+                            break;
+                        }
+
+                        blocked = true;
+                        break;
+                    }
+
+                    if (inst is SetCellInstruction sc && ReferenceEquals(sc.Cell, cell))
+                    {
+                        firstSet = sc;
+                        firstSetIndex = i;
+                        break;
+                    }
+                }
+
+                if (blocked || firstSet is null || firstSetIndex < 0)
+                {
+                    continue;
+                }
+
+                if (PreferLocalFunctions
+                    && firstSetIndex > 0
+                    && instructions[firstSetIndex - 1] is LoadClosureInstruction prevClosure
+                    && ReferenceEquals(prevClosure.Destination, firstSet.Value)
+                    && writes.GetValueOrDefault(prevClosure.Destination) == 1
+                    && prevClosure.Destination.GetReadLocations().Count == 1)
+                {
+                    prepared.InlineCellFunctions[prevClosure] = cell;
+                    prepared.FoldedInstructions.Add(firstSet);
+                    toRemove.Add(cell);
+                    continue;
+                }
+
+                prepared.InlineCellInits.Add(firstSet);
+                toRemove.Add(cell);
+            }
+
+            foreach (var cell in toRemove)
+            {
+                cells.Remove(cell);
+            }
+        }
+    }
     // A captured local keeps its register until its declaring scope ends, so big
     // functions can pass Luau's 200-active-local cap even with few live cells. For
     // those, each cell is declared at its first use inside a `do ... end` covering
@@ -1544,11 +1726,63 @@ public sealed class LuauEmitter : IEmitter<Closure>
                 }
 
                 // A call reading or overflowing the variadic values moves `...`
-                // around, so it stays a statement.
-                if (producer is ICallInstruction callProducer
-                    && (callProducer.UsesVariadic || callProducer.SetsVariadic))
+                // around, so it stays a statement unless InlineVariadicCalls pairs it.
+                if (producer is ICallInstruction callProducer)
                 {
-                    continue;
+                    if (callProducer.SetsVariadic)
+                    {
+                        continue;
+                    }
+
+                    if (callProducer.UsesVariadic)
+                    {
+                        if (!InlineVariadicCalls)
+                        {
+                            continue;
+                        }
+
+                        var targetVar = destinations[0];
+                        var targetReads = targetVar.GetReadLocations();
+                        if (writes.GetValueOrDefault(targetVar) != 1
+                            || targetReads.Count != 1
+                            || prepared.InlineExpressions.ContainsKey(targetVar)
+                            || prepared.Aliases.ContainsKey(targetVar))
+                        {
+                            continue;
+                        }
+
+                        if (!TryFindPrecedingVariadicProducer(prepared, block, i, out var variadicProducer))
+                        {
+                            continue;
+                        }
+
+                        var combinedCall = BuildLuauCall(producer, BuildLuauCall(variadicProducer));
+                        var combinedExpr = FoldedCall(combinedCall);
+                        var combinedWatched = CollectWatchedVariables(prepared, combinedExpr.GetOperands());
+
+                        if (!IsReadAllowed(
+                            prepared,
+                            targetReads[0],
+                            targetVar,
+                            combinedExpr.IsPrefix,
+                            InlineKind.Local,
+                            block,
+                            i,
+                            combinedWatched,
+                            order,
+                            positions,
+                            strict: true))
+                        {
+                            continue;
+                        }
+
+                        prepared.InlineExpressions[targetVar] = combinedExpr;
+                        prepared.FoldKinds[targetVar] = InlineKind.Local;
+                        prepared.FoldedInstructions.Add(variadicProducer);
+                        prepared.FoldedInstructions.Add(producer);
+                        changed = true;
+                        continue;
+                    }
                 }
 
                 var variable = destinations[0];
@@ -1588,6 +1822,20 @@ public sealed class LuauEmitter : IEmitter<Closure>
 
                 var watched = CollectWatchedVariables(prepared, expression.GetOperands());
                 var isCallFold = producer is ICallInstruction;
+                Instruction? allowedVariadicProducer = null;
+
+                if (InlineVariadicCalls
+                    && producer is GetGlobalInstruction
+                    && reads.Count == 1
+                    && reads[0] is CallInstruction { UsesVariadic: true } callRead
+                    && callRead.Parent == block
+                    && callRead.Callee == variable
+                    && !callRead.Arguments.Contains(variable)
+                    && positions.TryGetValue(callRead, out int callReadIndex)
+                    && TryFindPrecedingVariadicProducer(prepared, block, callReadIndex, out var pairedProducer))
+                {
+                    allowedVariadicProducer = pairedProducer;
+                }
 
                 if (!reads.All(read => IsReadAllowed(
                     prepared,
@@ -1600,7 +1848,8 @@ public sealed class LuauEmitter : IEmitter<Closure>
                     watched,
                     order,
                     positions,
-                    strict: isCallFold)))
+                    strict: isCallFold,
+                    ignoredInstruction: allowedVariadicProducer)))
                 {
                     continue;
                 }
@@ -1743,11 +1992,11 @@ public sealed class LuauEmitter : IEmitter<Closure>
                 return true;
 
             case LoadNumberInstruction x:
-                (expression, kind) = (NumericLiteral(_w.FormatNumber(x.Value)), InlineKind.Constant);
+                (expression, kind) = (NumericLiteral(CleanNegativeLiterals ? LuauWriter.FormatCleanDouble(x.Value) : _w.FormatNumber(x.Value)), InlineKind.Constant);
                 return true;
 
             case LoadIntegerInstruction x:
-                (expression, kind) = (NumericLiteral(_w.FormatInteger(x.Value)), InlineKind.Constant);
+                (expression, kind) = (NumericLiteral(CleanNegativeLiterals ? LuauWriter.FormatCleanInteger(x.Value) : _w.FormatInteger(x.Value)), InlineKind.Constant);
                 return true;
 
             case LoadStringInstruction x:
@@ -2219,6 +2468,53 @@ public sealed class LuauEmitter : IEmitter<Closure>
         return independent;
     }
 
+    private static LuauCall BuildLuauCall(Instruction instruction, LuauCall? variadicArgument = null) =>
+        instruction switch
+        {
+            CallInstruction x => new LuauCall(BuiltIn: null, Method: null, x.Callee, [.. x.Arguments], variadicArgument),
+            FastCallInstruction x => new LuauCall(LuauBuiltInNames.Get(x.BuiltIn), Method: null, Callee: null, [.. x.Arguments], variadicArgument),
+            NameCallInstruction x => new LuauCall(BuiltIn: null, x.Method, x.Userdata, [.. x.Arguments], variadicArgument),
+            _ => throw new NotSupportedException($"Unhandled call '{instruction.GetType().Name}'."),
+        };
+
+    private static bool TryFindPrecedingVariadicProducer(
+        PreparedClosure prepared,
+        BasicBlock block,
+        int consumerIndex,
+        out Instruction variadicProducer)
+    {
+        var instructions = block.Instructions;
+        for (int j = consumerIndex - 1; j >= 0; j--)
+        {
+            var prev = instructions[j];
+            if (prev.IsDead || prepared.FoldedInstructions.Contains(prev))
+            {
+                continue;
+            }
+
+            if (prev is ICallInstruction prevCall)
+            {
+                if (prevCall.SetsVariadic && !GetDestinations(prev).Any())
+                {
+                    variadicProducer = prev;
+                    return true;
+                }
+
+                break;
+            }
+
+            if (prev is not (LoadNilInstruction or LoadBooleanInstruction or LoadNumberInstruction
+                or LoadIntegerInstruction or LoadStringInstruction or LoadArgumentInstruction
+                or LoadClosureInstruction or SetLocalInstruction or PhiInstruction))
+            {
+                break;
+            }
+        }
+
+        variadicProducer = null!;
+        return false;
+    }
+
     private static bool IsReadAllowed(
         PreparedClosure prepared,
         Instruction read,
@@ -2230,7 +2526,8 @@ public sealed class LuauEmitter : IEmitter<Closure>
         IReadOnlyCollection<Variable> watched,
         Dictionary<BasicBlock, int> order,
         Dictionary<Instruction, int> positions,
-        bool strict = false)
+        bool strict = false,
+        Instruction? ignoredInstruction = null)
     {
         if (read.Parent.AssociatedClosure != producerBlock.AssociatedClosure)
         {
@@ -2268,7 +2565,7 @@ public sealed class LuauEmitter : IEmitter<Closure>
         // A value that only holds where it stands may not cross anything that could
         // rewrite it.
         return kind != InlineKind.Local
-            || !HasInterference(prepared, producerBlock, producerIndex, readIndex, watched, positions, strict);
+            || !HasInterference(prepared, producerBlock, producerIndex, readIndex, watched, positions, strict, ignoredInstruction);
     }
 
     // A store into a table this block just built runs no code of its own: a fresh
@@ -2301,6 +2598,32 @@ public sealed class LuauEmitter : IEmitter<Closure>
         return true;
     }
 
+    private static bool IsPrivateAppend(
+        AppendListInstruction append,
+        BasicBlock block,
+        Dictionary<Instruction, int> positions)
+    {
+        if (!append.Table.IsFinalized
+            || append.Table.GetWriteLocation() is not NewTableInstruction constructor
+            || constructor.Parent != block
+            || !positions.TryGetValue(constructor, out int index)
+            || !positions.TryGetValue(append, out int appendIndex)
+            || index >= appendIndex)
+        {
+            return false;
+        }
+
+        for (int i = index + 1; i < appendIndex; i++)
+        {
+            if (block.Instructions[i] is ICallInstruction)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static bool HasInterference(
         PreparedClosure prepared,
         BasicBlock block,
@@ -2308,7 +2631,8 @@ public sealed class LuauEmitter : IEmitter<Closure>
         int to,
         IReadOnlyCollection<Variable> watched,
         Dictionary<Instruction, int> positions,
-        bool strict = false)
+        bool strict = false,
+        Instruction? ignoredInstruction = null)
     {
         var instructions = block.Instructions;
 
@@ -2316,7 +2640,7 @@ public sealed class LuauEmitter : IEmitter<Closure>
         {
             var instruction = instructions[i];
 
-            if (prepared.FoldedInstructions.Contains(instruction))
+            if (prepared.FoldedInstructions.Contains(instruction) || ReferenceEquals(instruction, ignoredInstruction))
             {
                 continue;
             }
@@ -2332,6 +2656,11 @@ public sealed class LuauEmitter : IEmitter<Closure>
             }
 
             if (instruction is SetTableInstruction store && IsPrivateStore(store, block, positions))
+            {
+                continue;
+            }
+
+            if (instruction is AppendListInstruction append && IsPrivateAppend(append, block, positions))
             {
                 continue;
             }
@@ -2704,7 +3033,39 @@ public sealed class LuauEmitter : IEmitter<Closure>
 
     // One `local` per value a closure produces runs a big function out of the 200
     // locals Luau allows. Two values that are never alive at the same time can
-    // share one `local` instead, which is what a slot is.
+    // share one `local` instead, which is what a slot is: the closure declares
+    // every slot at its top and each write assigns the slot it owns.
+    private const int UnpackedLocalBudget = 180;
+
+    private static bool ExceedsUnpackedLocalBudget(Closure closure, PreparedClosure prepared)
+    {
+        var distinct = new HashSet<Variable>(prepared.Hoisted);
+        foreach (var block in prepared.Blocks)
+        {
+            foreach (var instruction in block.Instructions)
+            {
+                if (prepared.FoldedInstructions.Contains(instruction) || prepared.HeaderInstructions.Contains(instruction))
+                {
+                    continue;
+                }
+
+                if (instruction is IAssignationInstruction assign)
+                {
+                    distinct.Add(assign.Destination);
+                }
+                else if (instruction is IMultiAssignationInstruction multi)
+                {
+                    foreach (var dest in multi.Destinations)
+                    {
+                        distinct.Add(dest);
+                    }
+                }
+            }
+        }
+
+        return closure.ArgumentCount + prepared.TopCells.Count + distinct.Count > UnpackedLocalBudget;
+    }
+
     private static void PlanSlots(PreparedClosure prepared, Closure closure)
     {
         var positions = CollectPositions(prepared);

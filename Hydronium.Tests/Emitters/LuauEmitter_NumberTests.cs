@@ -63,7 +63,7 @@ public class LuauEmitter_NumberTests : TestBase
         // At 2^53 - 1 the prefix cancels the saving, so decimal wins the tie.
         Assert.Equal("return 1000000i,0xfffffffffffffi,9007199254740991i", output);
         Assert.Equal(output, Emit(output));
-        Assert.Equal(source, Emit(source, minify: false));
+        Assert.Equal("return 1000000, 4503599627370495, 9007199254740991", Emit(source, minify: false));
     }
 
     [Fact]

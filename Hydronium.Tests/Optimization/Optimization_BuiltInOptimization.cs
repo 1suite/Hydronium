@@ -66,6 +66,19 @@ public class Optimization_BuiltInOptimization : TestBase
     }
 
     [Fact]
+    public void Optimization_BuiltInOptimization_ShouldKeepAppendListReadLocations_WhenFoldingVariadicTableAppend()
+    {
+        var entry = ParseLowerAndOptimize(@"
+            local t = { math.floor(1.5) }
+            return t
+        ");
+
+        var append = Assert.Single(entry.GetAllInstructions().OfType<AppendListInstruction>());
+        Assert.Contains(append, append.Table.GetReadLocations());
+        Assert.All(append.Sources, source => Assert.Contains(append, source.GetReadLocations()));
+    }
+
+    [Fact]
     public void Optimization_BuiltInOptimization_ShouldFoldMathSqrt()
     {
         var entry = ParseLowerAndOptimize(@"

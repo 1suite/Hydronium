@@ -126,4 +126,41 @@ public class Optimization_CommonSubexpressionElimination : TestBase
             globalReads.Count >= 2,
             "Global reads are not pure and must not be deduplicated by CommonSubexpressionElimination.");
     }
+
+    [Fact]
+    public void AppendListInstruction_PatchOperandsAndRemoveAllReadLocations_ShouldUpdateSources()
+    {
+        var closure = new Closure(argumentCount: 0, variadicArgumentPresent: false, parent: null);
+        var block = closure.AssociatedBlock;
+        var table = block.CreateVariable("t");
+        var source1 = block.CreateVariable("s1");
+        var source2 = block.CreateVariable("s2");
+        var replacement = block.CreateVariable("r");
+
+        var newTable = new NewTableInstruction(table, 0, block);
+        table.Finalize(newTable);
+        var load1 = new LoadNumberInstruction(1, source1, block);
+        source1.Finalize(load1);
+        var load2 = new LoadNumberInstruction(2, source2, block);
+        source2.Finalize(load2);
+        var loadR = new LoadNumberInstruction(3, replacement, block);
+        replacement.Finalize(loadR);
+
+        var append = new AppendListInstruction(table, [source1, source2], block);
+        table.AddReadLocation(append);
+        source1.AddReadLocation(append);
+        source2.AddReadLocation(append);
+
+        append.PatchOperands(source1, replacement);
+
+        Assert.Equal(replacement, append.Sources[0]);
+        Assert.DoesNotContain(append, source1.GetReadLocations());
+        Assert.Contains(append, replacement.GetReadLocations());
+
+        append.RemoveAllReadLocations();
+
+        Assert.DoesNotContain(append, table.GetReadLocations());
+        Assert.DoesNotContain(append, replacement.GetReadLocations());
+        Assert.DoesNotContain(append, source2.GetReadLocations());
+    }
 }

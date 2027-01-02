@@ -661,4 +661,63 @@ print(value)
             SsaVerifier.Verify(closure, "lowered");
         }
     }
+
+    [Fact]
+    public void Lower_ShadowedLocalInElseIf_ShouldNotLeakIntoOuterMergePhi()
+    {
+        var ir = ParseLowerAndOptimizeIr(@"
+            local function f(o)
+                local l = 162
+                if o <= 2 then
+                    l = 1
+                elseif o > 3 then
+                    local l = 9
+                    print(l)
+                else
+                    l = 2
+                end
+                l = l + 1
+                return l
+            end
+            return f
+        ");
+
+        foreach (var closure in ir.GetAllClosures())
+        {
+            SsaVerifier.Verify(closure, "optimized");
+        }
+
+        var emitted = new Hydronium.Emitters.Luau.LuauEmitter().Emit(ir.RootClosure);
+        Assert.Contains("print(9)", emitted);
+        Assert.Contains("162", emitted);
+        Assert.DoesNotContain("v1 = 9", emitted);
+    }
+
+    [Fact]
+    public void Lower_OuterAssignmentFollowedByShadowedLocalInBranch_ShouldMergePreShadowValue()
+    {
+        var ir = ParseLowerAndOptimizeIr(@"
+            local function f(cond)
+                local l = 10
+                if cond then
+                    l = 20
+                    local l = 99
+                    l = 100
+                    print(l)
+                end
+                return l
+            end
+            return f
+        ");
+
+        foreach (var closure in ir.GetAllClosures())
+        {
+            SsaVerifier.Verify(closure, "optimized");
+        }
+
+        var emitted = new Hydronium.Emitters.Luau.LuauEmitter().Emit(ir.RootClosure);
+        Assert.Contains("print(100)", emitted);
+        Assert.Contains("20", emitted);
+        Assert.DoesNotContain("= 100", emitted);
+    }
 }

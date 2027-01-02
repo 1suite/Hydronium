@@ -147,12 +147,25 @@ public sealed record LuauExpression(IReadOnlyList<LuauExpressionPart> Parts, int
                 return operands;
 
             case LuauFoldedCall foldedCall:
-                return foldedCall.Call.Callee is { } callee
-                    ? [callee, .. foldedCall.Call.Arguments]
-                    : foldedCall.Call.Arguments;
-
+                var callOperands = new List<Variable>();
+                CollectCallOperands(foldedCall.Call, callOperands);
+                return callOperands;
             default:
                 return [];
+        }
+    }
+
+    private static void CollectCallOperands(LuauCall call, List<Variable> operands)
+    {
+        if (call.Callee is { } callee)
+        {
+            operands.Add(callee);
+        }
+
+        operands.AddRange(call.Arguments);
+        if (call.VariadicArgument is { } variadicArg)
+        {
+            CollectCallOperands(variadicArg, operands);
         }
     }
 }
@@ -167,7 +180,8 @@ public sealed record LuauCall(
     string? BuiltIn,
     string? Method,
     Variable? Callee,
-    IReadOnlyList<Variable> Arguments);
+    IReadOnlyList<Variable> Arguments,
+    LuauCall? VariadicArgument = null);
 
 // One entry of a table literal. A null key appends the value at the next array
 // index, which is the `{ 1, 2, 3 }` form, and `Name` is the field name of a string

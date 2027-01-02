@@ -37,9 +37,24 @@ public sealed class AppendListInstruction(
     /// <inheritdoc/>
     public override void PatchOperands(Variable old, Variable @new)
     {
+        var patched = false;
         if (Table == old)
         {
             Table = @new;
+            patched = true;
+        }
+
+        for (var i = 0; i < Sources.Count; i++)
+        {
+            if (Sources[i] == old)
+            {
+                Sources[i] = @new;
+                patched = true;
+            }
+        }
+
+        if (patched)
+        {
             @new.AddReadLocation(this);
             old.RemoveReadLocation(this);
         }
@@ -49,5 +64,9 @@ public sealed class AppendListInstruction(
     public override void RemoveAllReadLocations()
     {
         Table.RemoveReadLocation(this);
+        foreach (var source in Sources)
+        {
+            source.RemoveReadLocation(this);
+        }
     }
 }

@@ -327,6 +327,7 @@ public class BuiltInOptimizationPass : IContextualMutationPass
 
                 table.RemoveReadLocation(appendListVariadicInstruction);
                 block.PatchInstruction(appendListVariadicInstruction, appendListInstruction);
+                table.AddReadLocation(appendListInstruction);
             }
         }
         else

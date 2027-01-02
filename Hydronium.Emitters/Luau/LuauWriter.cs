@@ -83,6 +83,8 @@ public sealed class LuauWriter : IWriter
         // it ends, so the next local of a sibling scope reuses it.
         public readonly List<string> ArgumentNames = [];
         public readonly Dictionary<Variable, string> ShortNames = [];
+        public readonly Dictionary<Variable, string> PreservedNames = [];
+        public readonly HashSet<string> IssuedPreservedNames = [];
         public readonly SortedSet<int> FreeNames = [];
         public readonly Dictionary<string, int> NameIndices = [];
         public readonly HashSet<string> Captures = [];
@@ -109,9 +111,57 @@ public sealed class LuauWriter : IWriter
     private readonly Stack<IDisposable> _indents = new();
 
     private readonly Dictionary<Variable, int> _variableIds = [];
+    private int _nextUnifiedId;
     private readonly Dictionary<Cell, string> _cellNames = [];
     private readonly HashSet<string> _issuedCellNames = [];
     private readonly HashSet<string> _reserved = [];
+
+    /// <summary>
+    /// Whether to preserve usable source/semantic <see cref="Variable.Name"/> values
+    /// instead of emitting <c>v0</c>, <c>v1</c>, ...
+    /// </summary>
+    public bool PreserveVariableNames { get; set; }
+
+    /// <summary>
+    /// Whether to emit <c>local function name(...)</c> for freshly declared local closures.
+    /// </summary>
+    public bool PreferLocalFunctions { get; set; }
+
+    /// <summary>
+    /// Whether to allocate synthetic cell names from the unified <c>vN</c> pool instead
+    /// of emitting <c>c0</c>, <c>c0_</c>, <c>c0__</c>.
+    /// </summary>
+    public bool UnifyCellNames { get; set; }
+
+    /// <summary>
+    /// Whether to group pre-declared cells on one line and emit <c>local name = expr</c>
+    /// at a cell's first dominating store when safe.
+    /// </summary>
+    public bool InlineCellDeclarations { get; set; }
+
+    /// <summary>
+    /// Whether to omit redundant parentheses around negative numeric literals in
+    /// unambiguous positions.
+    /// </summary>
+    public bool CleanNegativeLiterals { get; set; }
+
+    /// <summary>
+    /// Whether to collapse double negation (<c>if not (not expr) then</c>) when
+    /// flipping an empty <c>if</c> arm.
+    /// </summary>
+    public bool SimplifyNegatedConditions { get; set; }
+
+    internal static string FormatCleanDouble(double value)
+    {
+        return value < 0 && !double.IsNaN(value) && !double.IsInfinity(value)
+            ? value.ToString("R", CultureInfo.InvariantCulture)
+            : IWriter.Double(value);
+    }
+
+    internal static string FormatCleanInteger(long value) =>
+        value < 0
+            ? value.ToString(CultureInfo.InvariantCulture)
+            : IWriter.Integer(value);
 
     private Frame CurrentFrame => _frames.Peek();
 
@@ -129,6 +179,7 @@ public sealed class LuauWriter : IWriter
         _ifs.Clear();
         _indents.Clear();
         _variableIds.Clear();
+        _nextUnifiedId = 0;
         _cellNames.Clear();
         _issuedCellNames.Clear();
         _reserved.Clear();
@@ -241,6 +292,24 @@ public sealed class LuauWriter : IWriter
     // both are avoided.
     private string CellName(Cell cell)
     {
+        if (UnifyCellNames && !Minify)
+        {
+            if (LuauFieldNames.IsFieldName(cell.Name)
+                && !IsWriterName(cell.Name)
+                && !IsSyntheticCellName(cell.Name))
+            {
+                string preserved = cell.Name;
+                while (_reserved.Contains(preserved) || _issuedCellNames.Contains(preserved))
+                {
+                    preserved += "_";
+                }
+
+                return preserved;
+            }
+
+            return AllocateUnifiedName();
+        }
+
         // A cell is captured by name, so it keeps the same one for the whole program;
         // its own name is only usable when it reads as a field name and cannot clash
         // with the names the writer hands out.
@@ -255,6 +324,21 @@ public sealed class LuauWriter : IWriter
 
         return name;
     }
+
+    private string AllocateUnifiedName()
+    {
+        while (true)
+        {
+            string candidate = Name("v", _nextUnifiedId++);
+            if (!_reserved.Contains(candidate) && !_issuedCellNames.Contains(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    private static bool IsSyntheticCellName(string name) =>
+        name.Length > 1 && name[0] == 'c' && name[1..].All(char.IsAsciiDigit);
 
     private static bool IsWriterName(string name)
     {
@@ -361,14 +445,59 @@ public sealed class LuauWriter : IWriter
             return shortName;
         }
 
+        if (PreserveVariableNames && !Minify && frame is not null && _frames.Count > 0)
+        {
+            if (frame.PreservedNames.TryGetValue(variable, out var preserved))
+            {
+                return preserved;
+            }
+
+            if (IsPreservableName(variable.Name))
+            {
+                var candidate = variable.Name;
+                var suffix = 2;
+                while (_reserved.Contains(candidate) || _issuedCellNames.Contains(candidate) || frame.IssuedPreservedNames.Contains(candidate))
+                {
+                    candidate = $"{variable.Name}_{suffix++.ToString(CultureInfo.InvariantCulture)}";
+                }
+
+                frame.PreservedNames[variable] = candidate;
+                frame.IssuedPreservedNames.Add(candidate);
+                return candidate;
+            }
+        }
+
         if (!_variableIds.TryGetValue(variable, out int id))
         {
-            id = _variableIds.Count;
+            if (UnifyCellNames && !Minify)
+            {
+                while (true)
+                {
+                    id = _nextUnifiedId++;
+                    string candidate = Name("v", id);
+                    if (!_issuedCellNames.Contains(candidate))
+                    {
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                id = _variableIds.Count;
+            }
+
             _variableIds[variable] = id;
         }
 
         return Name("v", id);
     }
+
+    private static bool IsPreservableName(string? name) =>
+        !string.IsNullOrEmpty(name)
+        && !name.StartsWith("temp_", StringComparison.Ordinal)
+        && !name.StartsWith("__", StringComparison.Ordinal)
+        && !IsWriterName(name)
+        && LuauFieldNames.IsFieldName(name);
 
     // Hands out the shortest name nobody holds right now: a freed one first, then the
     // next in sequence. Skip keywords, globals and captures visible from this scope.
@@ -472,7 +601,22 @@ public sealed class LuauWriter : IWriter
     public override IDisposable WriteClosure(
         Closure closure,
         IReadOnlyList<BasicBlock> blocks,
-        Variable? destination)
+        Variable? destination) =>
+        WriteClosure(closure, blocks, destination, overrideName: null);
+
+    /// <summary>
+    /// Opens a closure frame, optionally emitting it directly under <paramref name="overrideName"/>
+    /// (for example, when inlining a local function straight into a cell declaration).
+    /// </summary>
+    /// <param name="closure">The closure to write.</param>
+    /// <param name="blocks">The structured blocks of the closure.</param>
+    /// <param name="destination">The variable receiving the closure, or <see langword="null"/> for the root chunk.</param>
+    /// <param name="overrideName">Optional explicit local name to emit instead of <paramref name="destination"/>.</param>
+    public IDisposable WriteClosure(
+        Closure closure,
+        IReadOnlyList<BasicBlock> blocks,
+        Variable? destination,
+        string? overrideName)
     {
         var frame = new Frame(closure);
 
@@ -514,12 +658,19 @@ public sealed class LuauWriter : IWriter
             arguments.Add("...");
         }
 
-        string name = NameVariable(destination);
+        string name = overrideName ?? NameVariable(destination);
         bool fresh = _frames.Count == 0 || DeclareLocal(name);
 
-        WriteStatement($"{(fresh
-            ? "local "
-            : "")}{name}{EqualsSign}function({string.Join(Comma, arguments)})");
+        if (PreferLocalFunctions && !Minify && fresh)
+        {
+            WriteLine($"local function {name}({string.Join(Comma, arguments)})");
+        }
+        else
+        {
+            WriteStatement($"{(fresh
+                ? "local "
+                : "")}{name}{EqualsSign}function({string.Join(Comma, arguments)})");
+        }
 
         var indent = Indent();
         _frames.Push(frame);
@@ -626,6 +777,21 @@ public sealed class LuauWriter : IWriter
     /// <param name="cells">The cells to declare.</param>
     public void DeclareCells(IEnumerable<Cell> cells)
     {
+        if (InlineCellDeclarations)
+        {
+            var names = cells.Distinct()
+                .Select(GetCellName)
+                .Where(name => DeclareLocal(name))
+                .ToList();
+
+            if (names.Count > 0)
+            {
+                WriteStatement($"local {string.Join(Comma, names)}");
+            }
+
+            return;
+        }
+
         DeclareNames(cells.Distinct().Select(GetCellName));
     }
 
@@ -681,7 +847,35 @@ public sealed class LuauWriter : IWriter
     {
         FlushVariadic();
 
-        var context = new IfContext(Length, GetVariableName(condition), Words("not", GetPrefixName(condition)))
+        string negated;
+        if (SimplifyNegatedConditions
+            && CurrentFrame.InlineExpressions.TryGetValue(ResolveAlias(condition), out var condExpr))
+        {
+            if (condExpr.Parts is [LuauText { Value: "not " }, LuauValue inner])
+            {
+                negated = GetVariableName(inner.Variable);
+            }
+            else if (condExpr.Parts is [LuauValue eqLeft, LuauText { Value: " == " or "==" }, LuauValue eqRight])
+            {
+                int cmpPrec = GetOperatorPrecedence(Operator.EqualEqual);
+                negated = Operate(GetOperandName(eqLeft.Variable, cmpPrec), "~=", GetOperandName(eqRight.Variable, cmpPrec + 1));
+            }
+            else if (condExpr.Parts is [LuauValue neqLeft, LuauText { Value: " ~= " or "~=" }, LuauValue neqRight])
+            {
+                int cmpPrec = GetOperatorPrecedence(Operator.NotEqual);
+                negated = Operate(GetOperandName(neqLeft.Variable, cmpPrec), "==", GetOperandName(neqRight.Variable, cmpPrec + 1));
+            }
+            else
+            {
+                negated = Words("not", GetOperandName(condition, UnaryPrecedence));
+            }
+        }
+        else
+        {
+            negated = Words("not", GetPrefixName(condition));
+        }
+
+        var context = new IfContext(Length, GetVariableName(condition), negated)
         {
             Droppable = !CurrentFrame.InlineExpressions.ContainsKey(ResolveAlias(condition)),
         };
@@ -936,8 +1130,8 @@ public sealed class LuauWriter : IWriter
     // empty statement there, so no `;` is written.
     private void WriteStatement(string text)
     {
-        if (Minify && text.Length > 0 && _blocks.Count > 0 && Length > _blocks.Peek().Start
-            && (text[0] == '(' || NeedsSeparator(PreviousLineEnd, text[0])))
+        if (text.Length > 0 && _blocks.Count > 0 && Length > _blocks.Peek().Start
+            && (text[0] == '(' || (Minify && NeedsSeparator(PreviousLineEnd, text[0]))))
         {
             text = $";{text}";
         }
@@ -972,13 +1166,13 @@ public sealed class LuauWriter : IWriter
     /// <inheritdoc/>
     public override void WriteLoadNumber(double value, Variable destination)
     {
-        WriteAssignment(destination, FormatNumber(value));
+        WriteAssignment(destination, CleanNegativeLiterals ? FormatCleanDouble(value) : FormatNumber(value));
     }
 
     /// <inheritdoc/>
     public override void WriteLoadInteger(long value, Variable destination)
     {
-        WriteAssignment(destination, FormatInteger(value));
+        WriteAssignment(destination, CleanNegativeLiterals ? FormatCleanInteger(value) : FormatInteger(value));
     }
 
     /// <inheritdoc/>
@@ -1127,17 +1321,28 @@ public sealed class LuauWriter : IWriter
     }
 
     /// <inheritdoc/>
-    public override void WriteSetCell(Cell cell, Variable source)
+    public override void WriteSetCell(Cell cell, Variable source) =>
+        WriteSetCell(cell, source, declareLocal: false);
+
+    /// <summary>
+    /// Writes a store to <paramref name="cell"/>, optionally declaring it as a new local.
+    /// </summary>
+    /// <param name="cell">The cell to write.</param>
+    /// <param name="source">The value being stored.</param>
+    /// <param name="declareLocal">Whether to emit <c>local</c> before the assignment.</param>
+    public void WriteSetCell(Cell cell, Variable source, bool declareLocal)
     {
         FlushVariadic();
         string name = GetCellName(cell);
         string value = GetVariableName(source);
+        bool fresh = declareLocal && DeclareLocal(name);
 
         // Merge only an immediately preceding declaration. A self-reference on
         // the right must still see the new cell, not a local in the outer scope.
-        bool initialize = cell.DeclaringClosure == CurrentFrame.Closure && Length > _blocks.Peek().Start
-            && !ContainsIdentifier(value, name)
-            && (TryDropLastLine($"local {name}") || Minify && TryDropLastLine($";local {name}"));
+        bool initialize = fresh
+            || (cell.DeclaringClosure == CurrentFrame.Closure && Length > _blocks.Peek().Start
+                && !ContainsIdentifier(value, name)
+                && (TryDropLastLine($"local {name}") || Minify && TryDropLastLine($";local {name}")));
         WriteStatement($"{(initialize ? "local " : "")}{name}{EqualsSign}{value}");
     }
 
@@ -1166,6 +1371,13 @@ public sealed class LuauWriter : IWriter
 
         return false;
     }
+
+    /// <summary>
+    /// Gets the emitted identifier name assigned to <paramref name="cell"/>.
+    /// </summary>
+    /// <param name="cell">The cell to name.</param>
+    /// <returns>The emitted identifier name.</returns>
+    public string ResolveCellName(Cell cell) => GetCellName(cell);
 
     /// <inheritdoc/>
     public override void WriteUnary(Variable target, Operator @operator, Variable destination)
@@ -1523,7 +1735,13 @@ public sealed class LuauWriter : IWriter
 
     private string RenderCall(LuauCall call)
     {
-        var arguments = string.Join(Comma, call.Arguments.Select(GetVariableName));
+        var argumentTexts = call.Arguments.Select(GetVariableName).ToList();
+        if (call.VariadicArgument is { } variadicArg)
+        {
+            argumentTexts.Add(RenderCall(variadicArg));
+        }
+
+        var arguments = string.Join(Comma, argumentTexts);
 
         if (call.BuiltIn is { } builtIn)
         {

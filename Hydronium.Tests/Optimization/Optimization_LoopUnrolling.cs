@@ -27,10 +27,9 @@ public class Optimization_LoopUnrolling : TestBase
         var emitted = new LuauEmitter().Emit(ir.RootClosure);
 
         Assert.DoesNotContain("for ", emitted);
-        Assert.Contains("print(1i)", emitted);
-        Assert.Contains("print(2i)", emitted);
-        Assert.Contains("print(3i)", emitted);
-
+        Assert.Contains("print(1)", emitted);
+        Assert.Contains("print(2)", emitted);
+        Assert.Contains("print(3)", emitted);
         AssertValidLuau(emitted);
     }
 
@@ -40,9 +39,8 @@ public class Optimization_LoopUnrolling : TestBase
         var ir = ParseLowerAndOptimizeIr("local s = 0 for i = 1, 3 do s = s + i end return s");
         var emitted = new LuauEmitter().Emit(ir.RootClosure);
 
-        // 0 + 1 + 2 + 3, one add per unrolled iteration; the counter stays an integer literal.
-        Assert.Contains("return 0 + 1i + 2i + 3i", emitted);
-
+        // 0 + 1 + 2 + 3, one add per unrolled iteration; emitted as valid Luau numeric literals.
+        Assert.Contains("return 0 + 1 + 2 + 3", emitted);
         AssertValidLuau(emitted);
     }
 
@@ -53,10 +51,9 @@ public class Optimization_LoopUnrolling : TestBase
         var emitted = new LuauEmitter().Emit(ir.RootClosure);
 
         Assert.DoesNotContain("for ", emitted);
-        Assert.Contains("print(3i)", emitted);
-        Assert.Contains("print(2i)", emitted);
-        Assert.Contains("print(1i)", emitted);
-
+        Assert.Contains("print(3)", emitted);
+        Assert.Contains("print(2)", emitted);
+        Assert.Contains("print(1)", emitted);
         AssertValidLuau(emitted);
     }
 

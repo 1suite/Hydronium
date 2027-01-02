@@ -130,4 +130,21 @@ public class LuauWriter_ShapeTests
         Assert.Contains("else", text);
         Assert.DoesNotContain("if not ", text);
     }
+
+    [Fact]
+    public void WriteLoadInteger_ShouldEmitValidLuauLiteralWithoutSuffix()
+    {
+        string text = Write(
+            blockComments: false,
+            pieces =>
+            {
+                pieces.Writer.WriteLoadInteger(42, pieces.Value);
+                pieces.Writer.WriteLoadInteger(-7, pieces.Condition);
+            });
+
+        Assert.Contains("= 42", text);
+        Assert.Contains("= (-7)", text);
+        Assert.DoesNotContain("42i", text);
+        Assert.DoesNotContain("-7i", text);
+    }
 }

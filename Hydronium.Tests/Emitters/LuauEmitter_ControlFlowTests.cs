@@ -458,4 +458,96 @@ public class LuauEmitter_ControlFlowTests : TestBase
         Assert.Single(emittedTree.DescendantNodes().OfType<TableConstructorExpressionSyntax>());
         Assert.DoesNotContain(loop.Body.DescendantNodes(), node => node is TableConstructorExpressionSyntax);
     }
+
+    // An arm leaving an inner loop may branch again before returning to an enclosing
+    // loop header. Without carrying `loopToLeave` through the nested `if`, structuring
+    // that branch re-enters `StructureLoop` for the outer header and overflows the stack.
+    [Fact]
+    public void Emit_NestedLoopExitArmBranchToOuterHeader_ShouldNotRecurse()
+    {
+        var closure = new Closure(argumentCount: 3, variadicArgumentPresent: false, parent: null);
+        var entry = closure.AssociatedBlock;
+        var scope = entry.VariableEmitter;
+
+        var outerHeader = new BasicBlock(closure, scope);
+        var innerHeader = new BasicBlock(closure, scope);
+        var innerBody = new BasicBlock(closure, scope);
+        var exitBranch = new BasicBlock(closure, scope);
+        var afterInner = new BasicBlock(closure, scope);
+        var outerExit = new BasicBlock(closure, scope);
+
+        var c1 = new Variable("c1");
+        var c2 = new Variable("c2");
+        var c3 = new Variable("c3");
+        entry.InstructionEmitter.LoadBoolean(true, c1);
+        entry.InstructionEmitter.LoadBoolean(true, c2);
+        entry.InstructionEmitter.LoadBoolean(true, c3);
+
+        entry.InstructionEmitter.Jump(outerHeader);
+        entry.AddSuccessor(outerHeader);
+
+        outerHeader.InstructionEmitter.JumpIf(c1, innerHeader, outerExit);
+        outerHeader.AddSuccessor(innerHeader);
+        outerHeader.AddSuccessor(outerExit);
+
+        innerHeader.InstructionEmitter.JumpIf(c2, exitBranch, innerBody);
+        innerHeader.AddSuccessor(exitBranch);
+        innerHeader.AddSuccessor(innerBody);
+
+        innerBody.InstructionEmitter.JumpIf(c2, innerHeader, afterInner);
+        innerBody.AddSuccessor(innerHeader);
+        innerBody.AddSuccessor(afterInner);
+
+        exitBranch.InstructionEmitter.JumpIf(c3, outerHeader, afterInner);
+        exitBranch.AddSuccessor(outerHeader);
+        exitBranch.AddSuccessor(afterInner);
+
+        afterInner.InstructionEmitter.Jump(outerExit);
+        afterInner.AddSuccessor(outerExit);
+
+        outerExit.InstructionEmitter.Return([], usesVariadic: false);
+
+        string emitted = new LuauEmitter().Emit(closure);
+
+        Assert.NotEmpty(emitted);
+        Assert.DoesNotContain("error", emitted, StringComparison.Ordinal);
+    }
+
+    // An irreducible two-entry branch cycle has no natural loop header, so structuring
+    // must throw InvalidOperationException rather than overflowing the stack.
+    [Fact]
+    public void Emit_IrreducibleBranchCycle_ShouldThrowInvalidOperationInsteadOfStackOverflow()
+    {
+        var closure = new Closure(argumentCount: 0, variadicArgumentPresent: false, parent: null);
+        var entry = closure.AssociatedBlock;
+        var scope = entry.VariableEmitter;
+
+        var a = new BasicBlock(closure, scope);
+        var b = new BasicBlock(closure, scope);
+        var exit = new BasicBlock(closure, scope);
+
+        var c1 = new Variable("c1");
+        var c2 = new Variable("c2");
+        var c3 = new Variable("c3");
+        entry.InstructionEmitter.LoadBoolean(true, c1);
+        entry.InstructionEmitter.LoadBoolean(true, c2);
+        entry.InstructionEmitter.LoadBoolean(true, c3);
+
+        entry.InstructionEmitter.JumpIf(c1, a, b);
+        entry.AddSuccessor(a);
+        entry.AddSuccessor(b);
+
+        a.InstructionEmitter.JumpIf(c2, b, exit);
+        a.AddSuccessor(b);
+        a.AddSuccessor(exit);
+
+        b.InstructionEmitter.JumpIf(c3, a, exit);
+        b.AddSuccessor(a);
+        b.AddSuccessor(exit);
+
+        exit.InstructionEmitter.Return([], usesVariadic: false);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => new LuauEmitter().Emit(closure));
+        Assert.Contains("irreducible", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
 }
